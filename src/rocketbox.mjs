@@ -64,6 +64,8 @@ export async function ensureRocketboxAssets(destDir) {
     fs.copyFileSync(src, path.join(out, a.name));
     staged.anims[a.key] = `/work/rocketbox/models/${a.name}`;
   }
+  // Ship only the 4 staged GLBs in the prep artifact, not the 200 MB source cache.
+  fs.rmSync(cache, { recursive: true, force: true });
   console.log('[rocketbox] staged:', JSON.stringify(staged));
   return staged;
 }
