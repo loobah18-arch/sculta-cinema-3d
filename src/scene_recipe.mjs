@@ -14,27 +14,31 @@ const hex = (v, fallback) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(
 
 export function normalizeRecipe(raw, index = 0) {
   const r = raw && typeof raw === 'object' ? raw : {};
-  const shapes = Array.isArray(r.shapes) ? r.shapes.slice(0, 40).map((s) => ({
-    type: pick(s?.type, SHAPE_TYPES, 'box'),
-    size: Array.isArray(s?.size) ? s.size.slice(0, 3).map((n) => num(n, 1, 0.02, 12)) : [1, 1, 1],
-    pos: Array.isArray(s?.pos) ? s.pos.slice(0, 3).map((n) => num(n, 0, -8, 8)) : [0, 0, 0],
-    rot: Array.isArray(s?.rot) ? s.rot.slice(0, 3).map((n) => num(n, 0, -6, 6)) : [0, 0, 0],
-    color: hex(s?.color, '#6b7280'),
-    metal: num(s?.metal, 0.05, 0, 1),
-    glass: !!s?.glass,
-  })) : [];
+  // AI shapes are a BACKDROP only; people stay in the clear foreground.
+  const shapes = Array.isArray(r.shapes) ? r.shapes.slice(0, 24).map((s) => {
+    const type = pick(s?.type, SHAPE_TYPES, 'box');
+    const cap = (type === 'box' || type === 'plane') ? 8 : 3;
+    const size = Array.isArray(s?.size) ? s.size.slice(0, 3).map((n) => num(n, 1, 0.02, cap)) : [1, 1, 1];
+    const px = Array.isArray(s?.pos) ? num(s.pos[0], 0, -8, 8) : 0;
+    const py = Array.isArray(s?.pos) ? num(s.pos[1], 1, -1, 6) : 1;
+    const pz = Array.isArray(s?.pos) ? Math.min(-2, num(s.pos[2], -4, -10, 8)) : -4;
+    return {
+      type, size, pos: [px, py, pz],
+      rot: Array.isArray(s?.rot) ? s.rot.slice(0, 3).map((n) => num(n, 0, -6, 6)) : [0, 0, 0],
+      color: hex(s?.color, '#6b7280'), metal: num(s?.metal, 0.05, 0, 1), glass: !!s?.glass,
+    };
+  }) : [];
   const lights = Array.isArray(r.lights) ? r.lights.slice(0, 4).map((l) => ({
-    pos: Array.isArray(l?.pos) ? l.pos.slice(0, 3).map((n) => num(n, 0)) : [0, 4, 2],
-    color: hex(l?.color, '#ffe4b8'),
-    intensity: num(l?.intensity, 18, 0, 60),
+    pos: [num(l?.pos?.[0], 0, -8, 8), num(l?.pos?.[1], 4, 1, 7), Math.min(-1, num(l?.pos?.[2], -2, -8, 6))],
+    color: hex(l?.color, '#ffe4b8'), intensity: num(l?.intensity, 18, 0, 60),
   })) : [];
   const actors = Array.isArray(r.actors) ? r.actors.slice(0, 3).map((a) => ({
     avatar: pick(a?.avatar, AVATARS, 'security_male'),
     count: Math.max(0, Math.min(40, Math.floor(num(a?.count, 2, 0, 40)))),
     action: pick(a?.action, ACTIONS, 'idle'),
-    pos: Array.isArray(a?.pos) ? a.pos.slice(0, 2).map((n) => num(n, 0, -4, 4)) : [0, -1],
+    pos: [num(a?.pos?.[0], 0, -4, 4), num(a?.pos?.[1], 0, -1.5, 0.5)],
   })) : [];
-  const cam = r.camera && typeof r.camera === 'object' ? r.camera : {};
+  const fov = num(r.camera?.fov, 46, 36, 54);
   const rawCuts = Array.isArray(r.cuts) ? r.cuts.slice(0, 4) : [];
   const cuts = rawCuts.map((c, i) => {
     const sub = normalizeRecipe({ ...(c || {}), cuts: [] }, index);
@@ -44,19 +48,7 @@ export function normalizeRecipe(raw, index = 0) {
     beat: index,
     note: String(r.note || '').slice(0, 140),
     shapes, lights, actors, cuts,
-    camera: {
-      pos: [
-        num(cam.pos?.[0], 0, -6, 6),
-        num(cam.pos?.[1], 2.4, 2.0, 4.5),
-        num(cam.pos?.[2], 6.2, 3.2, 8.5),
-      ],
-      target: [
-        num(cam.target?.[0], 0, -5, 5),
-        num(cam.target?.[1], 1.2, 1.0, 3),
-        num(cam.target?.[2], -1, -5, 2),
-      ],
-      fov: num(cam.fov, 46, 30, 60),
-    },
+    camera: { pos: [0, 2.5, 6.4], target: [0, 1.2, -1], fov },
     fog: hex(r.fog, '#0a0f16'),
     usePhoto: false,
   };

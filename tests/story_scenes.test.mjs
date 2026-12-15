@@ -22,7 +22,8 @@ test('recipe accepts raw shapes and clamps bad values', () => {
   assert.ok(r.shapes[1].size[1] > 0, 'sizes must be positive');
   assert.equal(r.actors[0].count, 40);
   assert.ok(AVATARS.includes(r.actors[0].avatar));
-  assert.deepEqual(r.camera.pos, [0, 2, 6]);
+  assert.deepEqual(r.camera.pos, [0, 2.5, 6.4]);
+  assert.ok(r.shapes.every((s) => s.pos[2] <= -2), 'shapes must stay behind the people');
 });
 
 test('a beat can split into timed micro-cut scenes', () => {
