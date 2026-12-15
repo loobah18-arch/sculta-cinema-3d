@@ -18,3 +18,8 @@ Standalone **police / SWAT / rescue animated documentary + teaser Short generato
 ## Flagship Built-In Case
 - **`2010 San José Mine Rescue — 69 Days Underground`** (8 chapters, ~3,686 words, 12 verified Wikimedia Commons rescue photos, zero API keys required).
 - Type any new police, SWAT, or rescue case into the `topic` workflow input to pull its full Wikipedia article and Wikimedia archive photos automatically (add `GROQ_API_KEY` in repo Secrets for AI chapter rewriting).
+
+## Human Models (branch `feat/rocketbox-humans-long`)
+The long documentary now stages **Microsoft Rocketbox rigged 3D humans** (MIT, via `ch-bas/rocketbox-threejs`) into every `3d` diorama beat: a male narrator figure and a female scene partner with real human proportions, eye blinks, word-synced mouth motion, and retargeted idle / walk / talk / listen / wave animations. Each narration beat picks the motion from its verbs (`src/actors.mjs`), so it works for any future topic without hand-authored scenes. The teaser Short and all 2D archival shots are unchanged.
+
+Models and animation GLBs are downloaded once in `prep` and shipped with the `sculta-prep` artifact, so every sharded runner renders the same actors with no extra setup. If an asset fails to load, the documentary still renders normally without actors.

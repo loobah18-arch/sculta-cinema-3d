@@ -6,6 +6,8 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 import { resolveCase } from './script_writer.mjs';
 import { resolveLongAndShort } from './long_writer.mjs';
+import { annotateActors } from './actors.mjs';
+import { ensureRocketboxAssets } from './rocketbox.mjs';
 import { fetchCasePhotos } from './fetch_photos.mjs';
 import { writeSuspenseMusic } from './music.mjs';
 import { generateSfxBank } from './sfx.mjs';
@@ -45,7 +47,7 @@ function fmtChapterTime(sec) {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
-async function buildPrep(c, { target, width, height, fps, gapSec, cardBonusSec, photos, sfxBank, customGlbUrl = '' }) {
+async function buildPrep(c, { target, width, height, fps, gapSec, cardBonusSec, photos, sfxBank, customGlbUrl = '', rocketbox = null }) {
   const audioDir = path.join(WORK, `audio_${target}`);
   const ttsIn = path.join(WORK, `tts_in_${target}.json`);
   fs.writeFileSync(ttsIn, JSON.stringify({
@@ -60,9 +62,10 @@ async function buildPrep(c, { target, width, height, fps, gapSec, cardBonusSec, 
 
   let cursor = target === 'long' ? 0.5 : 0.25;
   const shots = [], voiceEntries = [], sfxEntries = [], chapterMarks = [];
-  for (let i = 0; i < c.shots.length; i++) {
+  const sourceShots = target === 'long' ? annotateActors(c.shots) : c.shots;
+  for (let i = 0; i < sourceShots.length; i++) {
     const d = await mp3Dur(ttsRows[i].mp3);
-    const s = c.shots[i];
+    const s = sourceShots[i];
     if (s.mode === 'card' || (i === 0 && target === 'long')) {
       chapterMarks.push({ time: cursor, label: s.cardTitle || s.chapterLabel || 'Intro' });
     }
@@ -79,7 +82,7 @@ async function buildPrep(c, { target, width, height, fps, gapSec, cardBonusSec, 
   const duration = cursor + 1.2;
   const prep = {
     target, id: c.id, title: c.title, subtitle: c.subtitle, world: c.world, label: c.label,
-    pedestalProps: c.pedestalProps, customGlbUrl, shots, voiceEntries, sfxEntries, chapterMarks,
+    pedestalProps: c.pedestalProps, customGlbUrl, rocketbox, shots, voiceEntries, sfxEntries, chapterMarks,
     photos: target === 'short'
       ? Object.fromEntries(Object.entries(photos).filter(([k]) => ['hero_art', 'left_art', 'right_art'].includes(k)))
       : photos,
@@ -117,7 +120,8 @@ if (flag('prepare-only')) {
     const { longCase, shortCase } = await resolveLongAndShort(topic, { worldOverride });
     console.log(`[sculta-3d] case="${longCase.title}" world=${longCase.world} mode=${mode} longBeats=${longCase.shots.length} shortBeats=${shortCase.shots.length}`);
     const photos = await fetchCasePhotos(longCase.photos, path.join(WORK, 'photos'));
-    await buildPrep(longCase, { target: 'long', width: 1280, height: 720, fps: 15, gapSec: 0.65, cardBonusSec: 0.8, photos, sfxBank });
+    const rocketbox = await ensureRocketboxAssets(path.join(WORK, 'rocketbox'));
+    await buildPrep(longCase, { target: 'long', width: 1280, height: 720, fps: 15, gapSec: 0.65, cardBonusSec: 0.8, photos, sfxBank, rocketbox });
     if (mode !== 'long_only') {
       await buildPrep(shortCase, { target: 'short', width: 720, height: 1280, fps: 30, gapSec: 0.36, cardBonusSec: 0, photos, sfxBank });
     }
@@ -140,7 +144,8 @@ if (shardArg) {
   await page.evaluate((p) => window.initScene(p), {
     width: prep.width, height: prep.height, duration: prep.duration,
     title: prep.title, subtitle: prep.subtitle, world: prep.world, label: prep.label,
-    pedestalProps: prep.pedestalProps, customGlbUrl: prep.customGlbUrl, shots: prep.shots, photos: prep.photos,
+    pedestalProps: prep.pedestalProps, customGlbUrl: prep.customGlbUrl, rocketbox: prep.rocketbox,
+    shots: prep.shots, photos: prep.photos,
   });
   const outShard = path.join(WORK, `${target}-shard-${String(si).padStart(2, '0')}.mp4`);
   const crf = target === 'long' ? '22' : '18';

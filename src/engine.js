@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildPedestal, populatePedestal, pbr } from './props3d.js';
 import { buildWorld } from './worlds.js';
+import { createHumanStage } from './humans.js';
 
 let W = 1280, H = 720, IS_WIDE = true;
 const wrapEl = document.getElementById('wrap');
@@ -28,7 +29,7 @@ pmrem.dispose();
 const camera = new THREE.PerspectiveCamera(42, W / H, 0.08, 80);
 const texLoader = new THREE.TextureLoader();
 
-let DATA = null, WORLD = null, REELS = [], LIGHTS = [];
+let DATA = null, WORLD = null, REELS = [], LIGHTS = [], HUMANS = null;
 const PHOTO_IMGS = {};
 const EMPH = /^(fake|stolen|missing|unsolved|trapped|rescue|rescued|collapse|capsule|fenix|refuge|drill|swat|police|dispatch|perimeter|breach|lockdown|69|33|700|688|1990|2010|2013|2009|2018|boston|chile|hudson|note|alive|oxygen|emergency|minutes|hours|days|truth|secret|empty|frames|silent|found)$/i;
 
@@ -83,6 +84,17 @@ window.initScene = async (payload) => {
       const tex = await texLoader.loadAsync(info.dataUrl);
       tex.colorSpace = THREE.SRGBColorSpace;
       WORLD.artMeshes[id].material = pbr('#ffffff', { map: tex, roughness: 0.45, transparent: id === 'left_art', opacity: 1 });
+    }
+  }
+  if (payload.rocketbox) {
+    try {
+      HUMANS = await createHumanStage({
+        scene,
+        avatars: payload.rocketbox.avatars,
+        anims: payload.rocketbox.anims,
+      });
+    } catch (e) {
+      console.warn('[humans] Rocketbox actors skipped:', e?.message);
     }
   }
   window.renderAt(0);
@@ -419,6 +431,7 @@ window.renderAt = (t) => {
       }
     }
 
+    if (HUMANS) HUMANS.update(t, shot, tRel, shot.words || []);
     renderer.render(scene, camera);
     octx.drawImage(glCanvas, 0, 0);
     drawChromeAndCaptions(hctx, shot, tRel, c.dof || 0);
