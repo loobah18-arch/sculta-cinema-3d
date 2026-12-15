@@ -72,19 +72,19 @@ function getCamera(name, k, t) {
   const breathe = Math.sin(t * 0.9) * 0.035;
   switch (name) {
     case 'establish':   return { p: [lerp(-1.1, 0.35, e), lerp(2.7, 2.25, e), lerp(5.4, 3.6, e)], tar: [0, 1.95, -2.6], fov: 44, dof: 0.1 };
-    case 'prop_right':  return { p: [lerp(1.15, 0.72, e), 1.66 + breathe, lerp(1.3, 0.92, e)], tar: [0.24, 1.13, 0.16], fov: 36, dof: 0.7 };
-    case 'prop_left':   return { p: [lerp(-1.15, -0.72, e), 1.72 + breathe, lerp(1.3, 0.95, e)], tar: [-0.28, 1.13, 0.16], fov: 36, dof: 0.7 };
-    case 'prop_back':   return { p: [lerp(-0.92, -0.45, e), 1.70, lerp(1.05, 0.72, e)], tar: [-0.02, 1.16, -0.22], fov: 35, dof: 0.75 };
-    case 'left_art':    return { p: [lerp(-1.9, -2.65, e), 2.85 + breathe, lerp(2.1, 0.45, e)], tar: [-6.2, 2.95, 0], fov: 42, dof: 0.15 };
-    case 'left_slice':  return { p: [lerp(-2.5, -2.95, e), 2.92, lerp(0.55, -0.15, e)], tar: [-6.2, 2.95, 0], fov: 40, dof: 0.15 };
-    case 'right_art':   return { p: [lerp(1.9, 2.7, e), 2.90, lerp(1.9, 0.42, e)], tar: [6.2, 2.95, 0], fov: 42, dof: 0.15 };
+    case 'prop_right':  return { p: [lerp(0.95, 0.62, e), 1.66 + breathe, lerp(1.18, 0.88, e)], tar: [0.24, 1.13, 0.16], fov: 37, dof: 0.65 };
+    case 'prop_left':   return { p: [lerp(-0.95, -0.62, e), 1.66 + breathe, lerp(1.18, 0.88, e)], tar: [-0.28, 1.13, 0.16], fov: 37, dof: 0.65 };
+    case 'prop_back':   return { p: [lerp(-0.56, -0.32, e), 1.88 + breathe, lerp(0.98, 0.72, e)], tar: [-0.02, 1.16, -0.22], fov: 38, dof: 0.65 };
+    case 'left_art':    return { p: [lerp(-1.7, -2.4, e), 2.88 + breathe, lerp(1.75, 0.45, e)], tar: [-6.2, 2.95, 0], fov: 44, dof: 0.12 };
+    case 'left_slice':  return { p: [lerp(-1.75, -2.15, e), 2.92, lerp(0.45, -0.05, e)], tar: [-6.2, 2.95, 0], fov: 45, dof: 0.12 };
+    case 'right_art':   return { p: [lerp(1.7, 2.4, e), 2.90, lerp(1.75, 0.45, e)], tar: [6.2, 2.95, 0], fov: 44, dof: 0.12 };
     case 'hero_art': {
       const hy = WORLD?.heroY || 2.95;
-      return { p: [lerp(0.6, -0.35, e), hy - 0.18, lerp(-1.55, -2.55, e)], tar: [0, hy, -6.3], fov: 40, dof: 0.1 };
+      return { p: [lerp(0.6, -0.35, e), hy - 0.18, lerp(-1.55, -2.55, e)], tar: [0, hy, -6.3], fov: 42, dof: 0.1 };
     }
     case 'orbit': {
-      const a = lerp(-0.9, 0.9, e);
-      return { p: [Math.sin(a) * 1.65, 1.88, Math.cos(a) * 1.65], tar: [0, 1.14, 0], fov: 38, dof: 0.5 };
+      const a = lerp(-0.85, 0.85, e);
+      return { p: [Math.sin(a) * 1.92, 2.12, Math.cos(a) * 1.92], tar: [0, 1.14, 0], fov: 38, dof: 0.45 };
     }
     case 'pullback':
     default: return { p: [lerp(0, 0.4, e), lerp(2.15, 2.95, e), lerp(-1.3, 4.9, e)], tar: [0, 2.4, -6.0], fov: 46, dof: 0.05 };
@@ -122,7 +122,7 @@ function drawOverlay(shot, tRel, dof) {
   let gap = 12;
   const measureTotal = (sz) => {
     hctx.font = `900 ${sz}px system-ui, -apple-system, Arial, sans-serif`;
-    const gpx = sz * 0.28;
+    const gpx = sz * 0.44;
     return { total: slice.reduce((a, w) => a + hctx.measureText(w.text).width, 0) + gpx * (slice.length - 1), gpx };
   };
   let m = measureTotal(size);
@@ -156,7 +156,11 @@ window.renderAt = (t) => {
   const shot = DATA.shots[si];
   const tRel = Math.max(0, t - shot.start);
   const k = Math.max(0, Math.min(1, tRel / Math.max(0.2, shot.dur)));
-  const c = getCamera(shot.cam, k, t);
+  let camName = shot.cam;
+  if ((camName === 'hero_art' || camName === 'left_art' || camName === 'right_art') && !DATA.photos?.[camName]?.dataUrl) {
+    camName = 'orbit';
+  }
+  const c = getCamera(camName, k, t);
   camera.fov = c.fov; camera.position.set(...c.p); camera.lookAt(...c.tar); camera.updateProjectionMatrix();
 
   // Animate tape reels & drifting dust

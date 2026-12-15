@@ -37,12 +37,12 @@ async function fetchWikiSummary(topic) {
     const searchUrl = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({
       action: 'query', list: 'search', format: 'json', srsearch: topic, srlimit: '1',
     });
-    const r = await fetch(searchUrl, { headers: { 'User-Agent': 'ScultaCinema3D/2.0' }, signal: AbortSignal.timeout(12000) });
+    const r = await fetch(searchUrl, { headers: { 'User-Agent': 'ScultaCinema3D/2.0 (https://github.com/loobah18-arch/sculta-cinema-3d)' }, signal: AbortSignal.timeout(12000) });
     const d = await r.json();
     const title = d?.query?.search?.[0]?.title;
     if (!title) return null;
     const sumRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, {
-      headers: { 'User-Agent': 'ScultaCinema3D/2.0' }, signal: AbortSignal.timeout(12000),
+      headers: { 'User-Agent': 'ScultaCinema3D/2.0 (https://github.com/loobah18-arch/sculta-cinema-3d)' }, signal: AbortSignal.timeout(12000),
     });
     if (!sumRes.ok) return null;
     const s = await sumRes.json();

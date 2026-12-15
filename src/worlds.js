@@ -197,16 +197,19 @@ export function buildWorld(scene, worldName = 'museum') {
   addVolBeam(3.6, 0, 6.2, 2.6, 0);
   const sweepCone = addVolBeam(0.6, 2.1, 0, 1.15, 0, '#fff3d6', 0.065);
 
-  const dustN = 240;
+  // Deterministic PRNG scatter (avoids visible diagonal grid rows)
+  let seed = 1337;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const dustN = 200;
   const dustPos = new Float32Array(dustN * 3);
   for (let i = 0; i < dustN; i++) {
-    dustPos[i * 3] = ((i * 73) % 100) / 10 - 5;
-    dustPos[i * 3 + 1] = ((i * 41) % 50) / 10 + 0.5;
-    dustPos[i * 3 + 2] = ((i * 97) % 110) / 10 - 5.5;
+    dustPos[i * 3] = rnd() * 11 - 5.5;
+    dustPos[i * 3 + 1] = rnd() * 5.1 + 0.5;
+    dustPos[i * 3 + 2] = rnd() * 11 - 5.8;
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: pal.beam, size: 0.032, transparent: true, opacity: 0.55, depthWrite: false }));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: pal.beam, size: 0.026, transparent: true, opacity: 0.42, depthWrite: false }));
   scene.add(dust);
 
   return { artMeshes, keySpot, dust, sweepCone, leftBacking, sliceLine, heroY: backY };

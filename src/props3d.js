@@ -114,32 +114,32 @@ export function buildPedestal(scene, opts = {}) {
   foot.position.y = 0.035;
   ped.add(plinth, slab, collar, foot);
 
-  // Museum see-through glass vitrine cover with sleek brass corner mullions
+  // Museum see-through glass vitrine cover with sleek slim bronze-gold edge rails (never blocks props)
   if (opts.vitrine !== false) {
     const gMat = new THREE.MeshStandardMaterial({
-      color: '#e0f2fe', transparent: true, opacity: 0.09, roughness: 0.04, metalness: 0.15, depthWrite: false, side: THREE.DoubleSide,
+      color: '#e0f2fe', transparent: true, opacity: 0.06, roughness: 0.04, metalness: 0.15, depthWrite: false, side: THREE.DoubleSide,
     });
-    const vw = 1.50, vh = 0.52, vd = 1.14;
+    const slimBrass = pbr('#9e7b2f', { roughness: 0.28, metalness: 0.85, transparent: true, opacity: 0.65 });
+    const vw = 1.50, vh = 0.46, vd = 1.14;
     const glass = new THREE.Mesh(new THREE.BoxGeometry(vw, vh, vd), gMat);
     glass.position.y = 1.08 + vh / 2;
     ped.add(glass);
     for (const sx of [-vw / 2, vw / 2]) {
       for (const sz of [-vd / 2, vd / 2]) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, vh, 8), brass);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, vh, 8), slimBrass);
         post.position.set(sx, 1.08 + vh / 2, sz);
         ped.add(post);
       }
     }
-    // Open-top brass edge rails (never blocks overhead macro shots)
     const ry = 1.08 + vh;
-    const frontBackGeo = new THREE.BoxGeometry(vw + 0.02, 0.018, 0.02);
-    const leftRightGeo = new THREE.BoxGeometry(0.02, 0.018, vd + 0.02);
+    const frontBackGeo = new THREE.BoxGeometry(vw + 0.01, 0.007, 0.007);
+    const leftRightGeo = new THREE.BoxGeometry(0.007, 0.007, vd + 0.01);
     for (const sz of [-vd / 2, vd / 2]) {
-      const rail = new THREE.Mesh(frontBackGeo, brass);
+      const rail = new THREE.Mesh(frontBackGeo, slimBrass);
       rail.position.set(0, ry, sz); ped.add(rail);
     }
     for (const sx of [-vw / 2, vw / 2]) {
-      const rail = new THREE.Mesh(leftRightGeo, brass);
+      const rail = new THREE.Mesh(leftRightGeo, slimBrass);
       rail.position.set(sx, ry, 0); ped.add(rail);
     }
   }
@@ -253,7 +253,15 @@ function buildMagnifier() {
 
 function buildBriefcase() {
   const g = new THREE.Group();
-  const leather = pbr('#3b2316', { roughness: 0.48, metalness: 0.06 });
+  const lTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#3f2617'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2400; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.07)';
+      ctx.fillRect((i * 71) % w, (i * 119) % h, 2, 2);
+    }
+    ctx.strokeStyle = '#6b4429'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.strokeRect(12, 12, w - 24, h - 24);
+  });
+  const leather = pbr('#3b2316', { map: lTex, roughness: 0.52, metalness: 0.06 });
   const brass = pbr('#d4af37', { roughness: 0.22, metalness: 0.92 });
   const body = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.11, 0.30, 3, 0.018), leather);
   body.position.y = 0.055; body.castShadow = true;
@@ -263,13 +271,21 @@ function buildBriefcase() {
     g.add(latch);
   }
   const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.07, 0.06, 0.15), new THREE.Vector3(0, 0.06, 0.21), new THREE.Vector3(0.07, 0.06, 0.15)]);
-  g.add(body, new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.012, 8, false), leather));
+  g.add(body, new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.012, 8, false), pbr('#2a180d', { roughness: 0.5 })));
   return g;
 }
 
 function buildParachute() {
   const g = new THREE.Group();
-  const canvas = pbr('#4b553b', { roughness: 0.86, metalness: 0.02 });
+  const cTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#4e593d'; ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 6) {
+      ctx.fillStyle = y % 12 === 0 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.03)';
+      ctx.fillRect(0, y, w, 2);
+    }
+    ctx.strokeStyle = '#d4d4c8'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]); ctx.strokeRect(18, 18, w - 36, h - 36);
+  });
+  const canvas = pbr('#4b553b', { map: cTex, roughness: 0.88, metalness: 0.02 });
   const strap = pbr('#1f241c', { roughness: 0.8 });
   const metal = pbr('#cbd5e1', { roughness: 0.22, metalness: 0.9 });
   const orange = pbr('#d97706', { roughness: 0.45 });
@@ -277,9 +293,13 @@ function buildParachute() {
   pack.position.y = 0.075; pack.castShadow = true;
   g.add(pack);
   for (const sx of [-0.09, 0.09]) {
-    const st = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.165, 0.40, 2, 0.006), strap);
+    const st = new THREE.Mesh(new RoundedBoxGeometry(0.042, 0.165, 0.40, 2, 0.006), strap);
     st.position.set(sx, 0.075, 0); g.add(st);
+    const buckle = new THREE.Mesh(new RoundedBoxGeometry(0.056, 0.016, 0.036, 2, 0.004), metal);
+    buckle.position.set(sx, 0.16, -0.08); g.add(buckle);
   }
+  const cross = new THREE.Mesh(new RoundedBoxGeometry(0.335, 0.025, 0.04, 2, 0.004), strap);
+  cross.position.set(0, 0.145, -0.01); g.add(cross);
   const tab = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.024, 0.03, 2, 0.004), orange);
   tab.position.set(0, 0.158, 0.08);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 8, 16), metal);

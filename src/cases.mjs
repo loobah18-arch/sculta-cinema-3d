@@ -36,9 +36,9 @@ export const CASES = [
     gender: 'female',
     label: 'FLIGHT 305',
     photos: [
-      { id: 'hero_art', file: '', query: 'D. B. Cooper FBI sketch', caption: 'FBI Composite Sketch' },
-      { id: 'left_art', file: '', query: 'Boeing 727 Northwest', caption: 'Boeing 727 Aircraft' },
-      { id: 'right_art', file: '', query: 'D. B. Cooper ransom money', caption: 'Recovered Ransom Bills' },
+      { id: 'hero_art', file: 'File:CompositeB-FBI-1973.jpg', query: 'D. B. Cooper sketch', caption: 'FBI Composite Sketch' },
+      { id: 'left_art', file: 'File:Boeing 727-100 N7017U of United Airlines.jpg', query: 'Boeing 727', caption: 'Boeing 727 Aircraft' },
+      { id: 'right_art', file: 'File:Money stolen by D. B. Cooper.jpg', query: 'D. B. Cooper money', caption: 'Recovered Ransom Bills' },
     ],
     pedestalProps: ['briefcase', 'parachute', 'ticket', 'money_stack'],
     shots: [
@@ -61,9 +61,9 @@ export const CASES = [
     gender: 'male',
     label: 'BLOCK B',
     photos: [
-      { id: 'hero_art', file: '', query: 'Alcatraz prison cellblock', caption: 'Alcatraz Cellhouse' },
-      { id: 'left_art', file: '', query: 'Alcatraz island aerial', caption: 'San Francisco Bay' },
-      { id: 'right_art', file: '', query: 'Alcatraz dummy head', caption: 'Decoy Head Evidence' },
+      { id: 'hero_art', file: 'File:Alcatraz Cellhouse.jpg', query: 'Alcatraz island', caption: 'Alcatraz Cellhouse' },
+      { id: 'left_art', file: 'File:Alcatraz Island as seen from the East.jpg', query: 'Alcatraz Island cellhouse', caption: 'San Francisco Bay' },
+      { id: 'right_art', file: 'File:Dummy head made by Frank Morris to facilitate his escape from Alcatraz in 1962.jpg', query: 'Alcatraz dummy head', caption: 'Decoy Head Evidence' },
     ],
     pedestalProps: ['spoon', 'key', 'handcuffs', 'flashlight'],
     shots: [
@@ -86,9 +86,9 @@ export const CASES = [
     gender: 'male',
     label: 'VAULT 02',
     photos: [
-      { id: 'hero_art', file: '', query: 'Antwerp diamond district', caption: 'Antwerp District' },
-      { id: 'left_art', file: '', query: 'Bank vault door steel', caption: 'High-Security Vault' },
-      { id: 'right_art', file: '', query: 'Diamond brilliant cut', caption: 'Stolen Loose Gems' },
+      { id: 'hero_art', file: 'File:Vault door - Reserve Bank Museum - Wellington, New Zealand.jpg', query: 'Bank vault door', caption: 'High-Security Vault' },
+      { id: 'left_art', file: 'File:Latrobes 31Aug2015 Bank Vault Door 2.jpg', query: 'Bank vault', caption: 'Reinforced Steel Door' },
+      { id: 'right_art', file: '', query: 'Diamond cut', caption: 'Stolen Loose Gems' },
     ],
     pedestalProps: ['diamond', 'key', 'tape_deck', 'magnifier'],
     shots: [
@@ -111,9 +111,9 @@ export const CASES = [
     gender: 'male',
     label: 'CASE 1948',
     photos: [
-      { id: 'hero_art', file: '', query: 'Somerton Man Taman Shud', caption: 'Taman Shud Scrap' },
-      { id: 'left_art', file: '', query: 'Somerton Beach Adelaide', caption: 'Somerton Beach' },
-      { id: 'right_art', file: '', query: 'Somerton Man code', caption: 'Cipher Page' },
+      { id: 'hero_art', file: 'File:SomertonManBurial.jpg', query: 'Tamam Shud', caption: 'Taman Shud Case' },
+      { id: 'left_art', file: '', query: 'Adelaide beach', caption: 'Adelaide Coast' },
+      { id: 'right_art', file: 'File:Somerton prints.jpg', query: 'Somerton Man', caption: 'Archive Evidence' },
     ],
     pedestalProps: ['note', 'magnifier', 'badge', 'ticket'],
     shots: [
@@ -136,9 +136,9 @@ export const CASES = [
     gender: 'male',
     label: 'LOG 1900',
     photos: [
-      { id: 'hero_art', file: '', query: 'Flannan Isles Lighthouse', caption: 'Flannan Isles Tower' },
-      { id: 'left_art', file: '', query: 'Atlantic storm lighthouse', caption: 'Outer Hebrides Sea' },
-      { id: 'right_art', file: '', query: 'Vintage lighthouse lens', caption: 'Fresnel Lantern' },
+      { id: 'hero_art', file: "File:St. Flannan's Cell and Flannan Isles Lighthouse - geograph.org.uk - 623920.jpg", query: 'Flannan Isles Lighthouse', caption: 'Flannan Isles Tower' },
+      { id: 'left_art', file: 'File:Neist Lighthouse under a storm sky - geograph.org.uk - 663431.jpg', query: 'storm lighthouse', caption: 'Outer Hebrides Sea' },
+      { id: 'right_art', file: 'File:Flannan Isles- close-up of the lighthouse (geograph 3201960).jpg', query: 'Lighthouse lens', caption: 'Island Tower' },
     ],
     pedestalProps: ['note', 'key', 'flashlight', 'magnifier'],
     shots: [
