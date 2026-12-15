@@ -15,6 +15,10 @@ on:
         description: Case name ("auto" = 2010 San Jose Mine Rescue, or any police/SWAT/rescue topic)
         default: 'auto'
         type: string
+      test_beats:
+        description: Render only first N beats (0 = full video; use 8 for a 1-minute sample)
+        default: '0'
+        type: string
       world:
         description: 3D diorama world override
         default: auto
@@ -50,6 +54,7 @@ jobs:
       - env:
           MODE: ${{ github.event.inputs.mode || 'long_and_short' }}
           TOPIC: ${{ github.event.inputs.topic || 'auto' }}
+          TEST_BEATS: ${{ github.event.inputs.test_beats || '0' }}
           WORLD: ${{ github.event.inputs.world || 'auto' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node src/render.mjs --prepare-only
