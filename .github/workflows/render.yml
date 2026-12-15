@@ -47,7 +47,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           pip install -q edge-tts
           npm install
       - run: npm test
@@ -74,7 +77,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           npm install
           npx playwright install chromium
       - uses: actions/download-artifact@v4
@@ -98,7 +104,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           npm install
           npx playwright install chromium
       - uses: actions/download-artifact@v4
@@ -118,7 +127,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           npm install
       - uses: actions/download-artifact@v4
         with: { name: sculta-prep, path: work/ }
@@ -137,7 +149,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           npm install
       - uses: actions/download-artifact@v4
         with: { name: sculta-prep, path: work/ }
