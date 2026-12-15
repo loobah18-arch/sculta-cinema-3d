@@ -25,6 +25,16 @@ test('recipe accepts raw shapes and clamps bad values', () => {
   assert.deepEqual(r.camera.pos, [0, 2, 6]);
 });
 
+test('a beat can split into timed micro-cut scenes', () => {
+  const r = normalizeRecipe({
+    note: 'two actions', shapes: [{ type: 'box', size: [3, 3, 1] }],
+    cuts: [{ at: 0.55, note: 'second action', shapes: [{ type: 'cylinder', size: [1, 3, 0] }] }],
+  }, 0);
+  assert.equal(r.cuts.length, 1);
+  assert.equal(r.cuts[0].at, 0.55);
+  assert.equal(r.cuts[0].shapes[0].type, 'cylinder');
+});
+
 test('failed recipe falls back to a public archive photo', async () => {
   const f = photoFallback(7);
   assert.equal(f.usePhoto, true);

@@ -35,10 +35,15 @@ export function normalizeRecipe(raw, index = 0) {
     pos: Array.isArray(a?.pos) ? a.pos.slice(0, 2).map((n) => num(n, 0, -8, 8)) : [0, -1],
   })) : [];
   const cam = r.camera && typeof r.camera === 'object' ? r.camera : {};
+  const rawCuts = Array.isArray(r.cuts) ? r.cuts.slice(0, 4) : [];
+  const cuts = rawCuts.map((c, i) => {
+    const sub = normalizeRecipe({ ...(c || {}), cuts: [] }, index);
+    return { ...sub, at: num(c?.at, (i + 1) / (rawCuts.length + 1), 0, 1) };
+  });
   return {
     beat: index,
     note: String(r.note || '').slice(0, 140),
-    shapes, lights, actors,
+    shapes, lights, actors, cuts,
     camera: {
       pos: Array.isArray(cam.pos) ? cam.pos.slice(0, 3).map((n) => num(n, 0)) : [0, 2.4, 6.2],
       target: Array.isArray(cam.target) ? cam.target.slice(0, 3).map((n) => num(n, 0, -20, 20)) : [0, 1.2, -1],
@@ -50,7 +55,7 @@ export function normalizeRecipe(raw, index = 0) {
 }
 
 export const photoFallback = (index = 0) => ({
-  beat: index, note: 'archive photo fallback', shapes: [], lights: [], actors: [],
+  beat: index, note: 'archive photo fallback', shapes: [], lights: [], actors: [], cuts: [],
   camera: { pos: [0, 2.4, 6.2], target: [0, 1.2, -1], fov: 46 }, fog: '#0a0f16', usePhoto: true,
 });
 
@@ -90,7 +95,7 @@ export async function generateSceneRecipes(shots = [], apiKey = '', { batchSize 
 
   for (let start = 0; start < shots.length; start += batchSize) {
     const list = shots.slice(start, start + batchSize).map((s, j) => ({ beat: start + j, line: String(s.line || '').slice(0, 500) }));
-    const prompt = `You storyboard a documentary by describing SIMPLE 3D SHAPES, not named scenes. For each numbered narration beat, list shapes that SHOW exactly what the words say (e.g. "man enters shaft" -> a tall cylinder shaft with a ladder, a person at its top; "33 men trapped" -> a low chamber with 33 people grouped inside). Return ONLY JSON: {"scenes":[{"beat":N,"note":"short visual description","shapes":[{"type":"box|cylinder|sphere|plane|cone","size":[w,h,d] or [radius,length,0],"pos":[x,y,z],"rot":[rx,ry,rz],"color":"#rrggbb","metal":0-1,"glass":false}],"lights":[{"pos":[x,y,z],"color":"#rrggbb","intensity":10-30}],"actors":[{"avatar":"one of ${AVATARS.join('/')}","count":integer,"action":"one of ${ACTIONS.join('/')}","pos":[x,z]}],"camera":{"pos":[x,y,z],"target":[x,y,z],"fov":46},"fog":"#rrggbb"}]}. Use exact enum strings. Ground at y=0, camera at positive z. Only facts from the beat, no graphic violence. Keep 4-14 shapes. Beats:\n${JSON.stringify(list)}`;
+    const prompt = `You storyboard a documentary by describing SIMPLE 3D SHAPES, not named scenes. For each numbered narration beat, list shapes that SHOW exactly what the words say (e.g. "man enters shaft" -> a tall cylinder shaft with a ladder, a person at its top; "33 men trapped" -> a low chamber with 33 people grouped inside). Return ONLY JSON: {"scenes":[{"beat":N,"note":"short visual description","shapes":[{"type":"box|cylinder|sphere|plane|cone","size":[w,h,d] or [radius,length,0],"pos":[x,y,z],"rot":[rx,ry,rz],"color":"#rrggbb","metal":0-1,"glass":false}],"lights":[{"pos":[x,y,z],"color":"#rrggbb","intensity":10-30}],"actors":[{"avatar":"one of ${AVATARS.join('/')}","count":integer,"action":"one of ${ACTIONS.join('/')}","pos":[x,z]}],"camera":{"pos":[x,y,z],"target":[x,y,z],"fov":46},"fog":"#rrggbb"}]}. If one beat describes TWO different actions, add a "cuts" array of sub-scenes, each with its own shapes/actors/camera and an "at" fraction (0-1) where it starts. Use exact enum strings. Ground at y=0, camera at positive z. Only facts from the beat, no graphic violence. Keep 4-14 shapes per scene. Beats:\n${JSON.stringify(list)}`;
     const parsed = await callGroq(prompt, apiKey);
     const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.scenes) ? parsed.scenes : []);
     for (const item of arr) {

@@ -380,8 +380,16 @@ window.renderAt = (t) => {
   hctx.clearRect(0, 0, W, H);
 
   if (mode === 'story') {
-    const recipe = shot.recipe || {};
-    const key = `${si}:${recipe.note || recipe.scene || ''}`;
+    const base = shot.recipe || {};
+    let recipe = base, cutIndex = -1;
+    if (Array.isArray(base.cuts) && base.cuts.length) {
+      recipe = base.cuts[0];
+      cutIndex = 0;
+      for (let i = 0; i < base.cuts.length; i++) {
+        if (k >= base.cuts[i].at) { recipe = base.cuts[i]; cutIndex = i; }
+      }
+    }
+    const key = `${si}:${cutIndex}:${recipe.note || ''}`;
     if (key !== LAST_RECIPE) {
       const near = storyActors(recipe);
       const crowdRecipe = {
