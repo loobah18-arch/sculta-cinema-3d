@@ -123,6 +123,15 @@ function getCamera(name, k, t) {
       const a = lerp(-0.85, 0.85, e);
       return { p: [Math.sin(a) * 1.92, 2.12, Math.cos(a) * 1.92], tar: [0, 1.14, 0], fov: 38, dof: 0.4 };
     }
+    case 'human_stage': {
+      // Pull back so the full rigged humans frame the evidence table.
+      const push = 1 - 0.04 * e;
+      return { p: [0, 2.45, 6.4 * push], tar: [0, 1.28, -0.9], fov: 46 + fBoost, dof: 0.08 };
+    }
+    case 'human_close': {
+      const push = 1 - 0.05 * e;
+      return { p: [0.35, 2.0, 4.7 * push], tar: [0, 1.3, -0.7], fov: 44 + fBoost, dof: 0.16 };
+    }
     case 'pullback':
     default: return { p: [lerp(0, 0.45, e), lerp(2.15, 2.95, e), lerp(-1.2, 4.95, e)], tar: [0, 2.35, -6.0], fov: 46, dof: 0.05 };
   }
@@ -393,6 +402,9 @@ window.renderAt = (t) => {
 
   if (mode === '3d') {
     let camName = shot.cam || 'establish';
+    if (shot.actors && shot.actors.length) {
+      camName = ['establish', 'orbit', 'pullback', 'prop_back'].includes(shot.cam) ? 'human_stage' : 'human_close';
+    }
     if ((camName === 'hero_art' || camName === 'left_art' || camName === 'right_art') && !DATA.photos?.[camName]?.dataUrl) {
       camName = 'orbit';
     }
