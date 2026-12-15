@@ -19,9 +19,11 @@ function parquetTex(base = '#261811', r0 = 56, g0 = 35, b0 = 23) {
 function concreteTex(hex = '#334155') {
   return makeCanvasTex(256, 256, (ctx, w, h) => {
     ctx.fillStyle = hex; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 4000; i++) {
-      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.07)';
-      ctx.fillRect((i * 73) % w, (i * 137) % h, 2, 2);
+    let s = 4242;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 3600; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.065)';
+      ctx.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 2, 2);
     }
   });
 }
@@ -49,6 +51,10 @@ const PALETTES = {
   prison:     { bg: '#0c1014', wall: '#334155', dado: '#1e293b', floor: 'concrete', fogD: 0.055, beam: '#fde68a' },
   desk:       { bg: '#0f0e0c', wall: '#2b2118', dado: '#1c150f', floor: 'wood', fogD: 0.046, beam: '#86efac' },
   lighthouse: { bg: '#071018', wall: '#1e2a36', dado: '#3b2b20', floor: 'wood', fogD: 0.058, beam: '#fde047' },
+  command:    { bg: '#071019', wall: '#142030', dado: '#0f172a', floor: 'concrete', fogD: 0.042, beam: '#38bdf8' },
+  street:     { bg: '#080b12', wall: '#1c2432', dado: '#111827', floor: 'asphalt', fogD: 0.050, beam: '#93c5fd' },
+  house:      { bg: '#0c0f14', wall: '#272c35', dado: '#36271c', floor: 'wood', fogD: 0.048, beam: '#fef08a' },
+  rescue:     { bg: '#0d0c0b', wall: '#2a241f', dado: '#1f1a15', floor: 'concrete', fogD: 0.052, beam: '#fb923c' },
 };
 
 export function buildWorld(scene, worldName = 'museum') {
@@ -56,7 +62,7 @@ export function buildWorld(scene, worldName = 'museum') {
   scene.background = new THREE.Color(pal.bg);
   scene.fog = new THREE.FogExp2(pal.bg, pal.fogD);
 
-  const floorTex = pal.floor === 'wood' ? parquetTex() : concreteTex(pal.floor === 'carpet' ? '#1e293b' : '#2a3340');
+  const floorTex = pal.floor === 'wood' ? parquetTex() : concreteTex(pal.floor === 'carpet' ? '#1e293b' : (pal.floor === 'asphalt' ? '#1a202c' : '#2a3340'));
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(5, 5);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), pbr('#ffffff', { map: floorTex, roughness: pal.floor === 'wood' ? 0.34 : 0.78 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
@@ -137,6 +143,48 @@ export function buildWorld(scene, worldName = 'museum') {
     const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.9, 16), pbr('#fde047', { emissive: '#facc15', emissiveIntensity: 1.4, roughness: 0.15 }));
     lantern.position.set(0, 4.9, -4.4);
     scene.add(lantern);
+  } else if (worldName === 'command') {
+    const strip = pbr('#38bdf8', { emissive: '#0284c7', emissiveIntensity: 1.3, roughness: 0.2 });
+    for (const lx of [-3.4, 0, 3.4]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.14), strip);
+      bar.position.set(lx, 5.75, -2.5);
+      scene.add(bar);
+    }
+    const consoleRail = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.72, 0.55), pbr('#0f172a', { roughness: 0.45, metalness: 0.65 }));
+    consoleRail.position.set(0, 0.36, -4.9);
+    scene.add(consoleRail);
+  } else if (worldName === 'street') {
+    const yellow = pbr('#facc15', { roughness: 0.7 });
+    for (let dz = -5.0; dz <= 4.5; dz += 1.6) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.75), yellow);
+      dash.rotation.x = -Math.PI / 2; dash.position.set(0, 0.01, dz);
+      scene.add(dash);
+    }
+    const tapeMat = pbr('#f59e0b', { roughness: 0.6 });
+    for (const px of [-2.8, 2.8]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.05, 8), steel);
+      post.position.set(px, 0.52, -4.4); scene.add(post);
+    }
+    const tape = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.08, 0.02), tapeMat);
+    tape.position.set(0, 0.92, -4.4); scene.add(tape);
+  } else if (worldName === 'house') {
+    const frame = pbr('#3f2c1f', { roughness: 0.6 });
+    const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.6, 0.34), frame); jambL.position.set(-2.35, 1.8, -4.4);
+    const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.6, 0.34), frame); jambR.position.set(2.35, 1.8, -4.4);
+    const header = new THREE.Mesh(new THREE.BoxGeometry(4.92, 0.24, 0.34), frame); header.position.set(0, 3.6, -4.4);
+    scene.add(jambL, jambR, header);
+  } else if (worldName === 'rescue') {
+    // Yellow steel gantry truss + emergency orange beacon lights (mining / cave rescue bay)
+    const truss = pbr('#d97706', { roughness: 0.42, metalness: 0.62 });
+    const beacon = pbr('#fb923c', { emissive: '#ea580c', emissiveIntensity: 1.5, roughness: 0.2 });
+    for (const tx of [-3.6, 3.6]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.4, 0.22), truss);
+      leg.position.set(tx, 2.7, -4.6); scene.add(leg);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), beacon);
+      lamp.position.set(tx, 5.05, -4.3); scene.add(lamp);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.24, 0.24), truss);
+    beam.position.set(0, 5.3, -4.6); scene.add(beam);
   }
 
   // Framed real public-domain Wikimedia artwork panels

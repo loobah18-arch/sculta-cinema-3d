@@ -23,12 +23,24 @@ async def synth_one(text, voice, rate, out_mp3):
 async def main():
     p = json.loads(Path(sys.argv[1]).read_text())
     out_dir = Path(p["outDir"]); out_dir.mkdir(parents=True, exist_ok=True)
-    rows = []
-    for i, line in enumerate(p["lines"]):
-        mp3 = out_dir / f"line_{i:02d}.mp3"
-        w = await synth_one(line, p.get("voice", "en-US-AndrewNeural"), p.get("rate", "+8%"), mp3)
-        rows.append({"index": i, "mp3": str(mp3), "words": w})
-        print(f"[tts] {i+1}/{len(p['lines'])} OK", file=sys.stderr)
+    voice = p.get("voice", "en-US-AndrewNeural")
+    rate = p.get("rate", "+4%")
+    lines = p["lines"]
+    sem = asyncio.Semaphore(int(p.get("concurrency", 5)))
+    rows = [None] * len(lines)
+    done = 0
+
+    async def worker(i, text):
+        nonlocal done
+        async with sem:
+            mp3 = out_dir / f"line_{i:03d}.mp3"
+            w = await synth_one(text, voice, rate, mp3)
+            rows[i] = {"index": i, "mp3": str(mp3), "words": w}
+            done += 1
+            if done % 10 == 0 or done == len(lines):
+                print(f"[tts] {done}/{len(lines)} OK", file=sys.stderr)
+
+    await asyncio.gather(*(worker(i, line) for i, line in enumerate(lines)))
     print(json.dumps(rows))
 
 if __name__ == "__main__":

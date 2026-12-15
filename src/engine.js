@@ -4,19 +4,19 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildPedestal, populatePedestal, pbr } from './props3d.js';
 import { buildWorld } from './worlds.js';
 
-const W = 720, H = 1280;
+let W = 1280, H = 720, IS_WIDE = true;
+const wrapEl = document.getElementById('wrap');
 const glCanvas = document.getElementById('gl');
 const hudCanvas = document.getElementById('hud');
 const hctx = hudCanvas.getContext('2d');
 const outCanvas = document.createElement('canvas');
-outCanvas.width = W; outCanvas.height = H;
 const octx = outCanvas.getContext('2d');
 
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -28,17 +28,39 @@ pmrem.dispose();
 const camera = new THREE.PerspectiveCamera(42, W / H, 0.08, 80);
 const texLoader = new THREE.TextureLoader();
 
-let DATA = null, WORLD = null, REELS = [];
-const EMPH = /^(fake|stolen|missing|unsolved|rembrandt|vermeer|thirteen|500|million|81|minutes|cuffed|vanished|empty|frames|truth|1990|boston|alcatraz|cooper|diamond|vault|ticket|parachute|spoon|cipher|lighthouse|secret|locked|ransom|bomb)$/i;
+let DATA = null, WORLD = null, REELS = [], LIGHTS = [];
+const PHOTO_IMGS = {};
+const EMPH = /^(fake|stolen|missing|unsolved|trapped|rescue|rescued|collapse|capsule|fenix|refuge|drill|swat|police|dispatch|perimeter|breach|lockdown|69|33|700|688|1990|2010|2013|2009|2018|boston|chile|hudson|note|alive|oxygen|emergency|minutes|hours|days|truth|secret|empty|frames|silent|found)$/i;
+
+function applyViewport(w, h) {
+  W = w; H = h; IS_WIDE = W >= H;
+  wrapEl.style.width = `${W}px`; wrapEl.style.height = `${H}px`;
+  glCanvas.width = W; glCanvas.height = H; glCanvas.style.width = `${W}px`; glCanvas.style.height = `${H}px`;
+  hudCanvas.width = W; hudCanvas.height = H; hudCanvas.style.width = `${W}px`; hudCanvas.style.height = `${H}px`;
+  outCanvas.width = W; outCanvas.height = H;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+}
+
+function loadImg(dataUrl) {
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = dataUrl;
+  });
+}
 
 window.initScene = async (payload) => {
   DATA = payload;
+  applyViewport(payload.width || 720, payload.height || 1280);
   WORLD = buildWorld(scene, payload.world || 'museum');
   buildPedestal(scene, { vitrine: true });
-  const ped = populatePedestal(scene, payload.pedestalProps || ['badge', 'handcuffs', 'tape_deck', 'magnifier'], payload.label || 'EVIDENCE');
+  const ped = populatePedestal(scene, payload.pedestalProps || ['radio', 'shield', 'lightbar', 'map_board'], payload.label || 'EVIDENCE');
   REELS = ped.reels;
+  LIGHTS = ped.lights || [];
 
-  // Optional custom wrong-nebula/sculta GLB prop placed cleanly on pedestal
   if (payload.customGlbUrl) {
     try {
       const loader = new GLTFLoader();
@@ -55,7 +77,9 @@ window.initScene = async (payload) => {
   }
 
   for (const [id, info] of Object.entries(payload.photos || {})) {
-    if (WORLD.artMeshes[id] && info?.dataUrl) {
+    if (!info?.dataUrl) continue;
+    PHOTO_IMGS[id] = await loadImg(info.dataUrl);
+    if (WORLD.artMeshes[id]) {
       const tex = await texLoader.loadAsync(info.dataUrl);
       tex.colorSpace = THREE.SRGBColorSpace;
       WORLD.artMeshes[id].material = pbr('#ffffff', { map: tex, roughness: 0.45, transparent: id === 'left_art', opacity: 1 });
@@ -69,83 +93,277 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 function getCamera(name, k, t) {
   const e = smooth(k);
-  const breathe = Math.sin(t * 0.9) * 0.035;
+  const breathe = Math.sin(t * 0.9) * 0.032;
+  const fBoost = IS_WIDE ? 0 : 2;
   switch (name) {
-    case 'establish':   return { p: [lerp(-1.1, 0.35, e), lerp(2.7, 2.25, e), lerp(5.4, 3.6, e)], tar: [0, 1.95, -2.6], fov: 44, dof: 0.1 };
-    case 'prop_right':  return { p: [lerp(0.95, 0.62, e), 1.66 + breathe, lerp(1.18, 0.88, e)], tar: [0.24, 1.13, 0.16], fov: 37, dof: 0.65 };
-    case 'prop_left':   return { p: [lerp(-0.95, -0.62, e), 1.66 + breathe, lerp(1.18, 0.88, e)], tar: [-0.28, 1.13, 0.16], fov: 37, dof: 0.65 };
-    case 'prop_back':   return { p: [lerp(-0.56, -0.32, e), 1.88 + breathe, lerp(0.98, 0.72, e)], tar: [-0.02, 1.16, -0.22], fov: 38, dof: 0.65 };
-    case 'left_art':    return { p: [lerp(-1.7, -2.4, e), 2.88 + breathe, lerp(1.75, 0.45, e)], tar: [-6.2, 2.95, 0], fov: 44, dof: 0.12 };
+    case 'establish':   return { p: [lerp(-1.2, 0.4, e), lerp(2.75, 2.25, e), lerp(5.4, 3.6, e)], tar: [0, 1.92, -2.5], fov: 44 + fBoost, dof: 0.08 };
+    case 'prop_right':  return { p: [lerp(0.95, 0.62, e), 1.66 + breathe, lerp(1.18, 0.88, e)], tar: [0.24, 1.13, 0.16], fov: 36 + fBoost, dof: 0.55 };
+    case 'prop_left':   return { p: [lerp(-0.95, -0.62, e), 1.66 + breathe, lerp(1.18, 0.88, e)], tar: [-0.28, 1.13, 0.16], fov: 36 + fBoost, dof: 0.55 };
+    case 'prop_back':   return { p: [lerp(-0.56, -0.32, e), 1.88 + breathe, lerp(0.98, 0.72, e)], tar: [-0.02, 1.16, -0.22], fov: 37 + fBoost, dof: 0.55 };
+    case 'left_art':    return { p: [lerp(-1.7, -2.4, e), 2.88 + breathe, lerp(1.75, 0.45, e)], tar: [-6.2, 2.95, 0], fov: 43 + fBoost, dof: 0.12 };
     case 'left_slice':  return { p: [lerp(-1.75, -2.15, e), 2.92, lerp(0.45, -0.05, e)], tar: [-6.2, 2.95, 0], fov: 45, dof: 0.12 };
-    case 'right_art':   return { p: [lerp(1.7, 2.4, e), 2.90, lerp(1.75, 0.45, e)], tar: [6.2, 2.95, 0], fov: 44, dof: 0.12 };
+    case 'right_art':   return { p: [lerp(1.7, 2.4, e), 2.90, lerp(1.75, 0.45, e)], tar: [6.2, 2.95, 0], fov: 43 + fBoost, dof: 0.12 };
     case 'hero_art': {
       const hy = WORLD?.heroY || 2.95;
       return { p: [lerp(0.6, -0.35, e), hy - 0.18, lerp(-1.55, -2.55, e)], tar: [0, hy, -6.3], fov: 42, dof: 0.1 };
     }
     case 'orbit': {
       const a = lerp(-0.85, 0.85, e);
-      return { p: [Math.sin(a) * 1.92, 2.12, Math.cos(a) * 1.92], tar: [0, 1.14, 0], fov: 38, dof: 0.45 };
+      return { p: [Math.sin(a) * 1.92, 2.12, Math.cos(a) * 1.92], tar: [0, 1.14, 0], fov: 38, dof: 0.4 };
     }
     case 'pullback':
-    default: return { p: [lerp(0, 0.4, e), lerp(2.15, 2.95, e), lerp(-1.3, 4.9, e)], tar: [0, 2.4, -6.0], fov: 46, dof: 0.05 };
+    default: return { p: [lerp(0, 0.45, e), lerp(2.15, 2.95, e), lerp(-1.2, 4.95, e)], tar: [0, 2.35, -6.0], fov: 46, dof: 0.05 };
   }
 }
 
-function drawOverlay(shot, tRel, dof) {
-  hctx.clearRect(0, 0, W, H);
-  // Subtle documentary edge depth-of-field vignette (stronger on macro close-ups)
+function drawArchivalBg(ctx, accent = '#fbbf24') {
+  const bg = ctx.createRadialGradient(W * 0.5, H * 0.42, W * 0.08, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+  bg.addColorStop(0, '#172130');
+  bg.addColorStop(1, '#070a10');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // Subtle drafting grid
+  ctx.strokeStyle = 'rgba(148,163,184,0.06)';
+  ctx.lineWidth = 1;
+  const step = IS_WIDE ? 64 : 56;
+  for (let x = 0; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = 0.08;
+  ctx.fillRect(0, H - 6, W, 6);
+  ctx.globalAlpha = 1;
+}
+
+function drawPhotoFrame(ctx, shot, k) {
+  const key = shot.photoSlot || 'hero_art';
+  const img = PHOTO_IMGS[key] || PHOTO_IMGS.hero_art || Object.values(PHOTO_IMGS)[0];
+  const info = DATA.photos?.[key] || Object.values(DATA.photos || {})[0];
+  drawArchivalBg(ctx, '#f59e0b');
+  if (!img) {
+    drawChapterCard(ctx, { chapterLabel: shot.chapterLabel || 'ARCHIVE', title: shot.cardTitle || DATA.title, sub: shot.caption || DATA.subtitle }, k);
+    return;
+  }
+  const e = smooth(k);
+  const padX = IS_WIDE ? 96 : 44;
+  const topY = IS_WIDE ? 92 : 175;
+  const maxW = W - padX * 2;
+  const maxH = IS_WIDE ? H * 0.62 : H * 0.46;
+  const ir = img.naturalWidth / Math.max(1, img.naturalHeight);
+  let fw = maxW, fh = fw / ir;
+  if (fh > maxH) { fh = maxH; fw = fh * ir; }
+  const fx = (W - fw) / 2, fy = topY + (maxH - fh) / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 14;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(fx - 10, fy - 10, fw + 20, fh + 20);
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 2;
+  ctx.strokeRect(fx - 10, fy - 10, fw + 20, fh + 20);
+
+  // Clip & apply smooth aspect-safe Ken Burns zoom + gentle pan
+  ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
+  const dir = (shot.kbDir || 1) >= 0 ? 1 : -1;
+  const zoom = lerp(1.02, 1.15, e);
+  const dw = fw * zoom, dh = fh * zoom;
+  const panX = lerp(-0.025 * dir, 0.025 * dir, e) * fw;
+  const panY = lerp(0.015, -0.015, e) * fh;
+  ctx.drawImage(img, fx - (dw - fw) / 2 + panX, fy - (dh - fh) / 2 + panY, dw, dh);
+  ctx.restore();
+
+  // Bottom-left archival tag plate
+  const label = shot.caption || info?.caption || DATA.subtitle;
+  const lic = info?.license ? `SOURCE: WIKIMEDIA · ${info.license.toUpperCase()}` : 'PUBLIC ARCHIVE';
+  ctx.fillStyle = 'rgba(7,10,16,0.82)';
+  ctx.fillRect(fx, fy + fh + 16, Math.min(fw, 480), 44);
+  ctx.fillStyle = '#fbbf24'; ctx.fillRect(fx, fy + fh + 16, 4, 44);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#f8fafc'; ctx.font = '800 17px system-ui, sans-serif';
+  ctx.fillText(String(label).slice(0, 48), fx + 14, fy + fh + 31);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '600 11px monospace';
+  ctx.fillText(lic.slice(0, 56), fx + 14, fy + fh + 49);
+}
+
+function drawChapterCard(ctx, spec, k) {
+  const e = smooth(Math.min(1, k * 1.4));
+  drawArchivalBg(ctx, '#f59e0b');
+  const cx = W / 2, cy = H * (IS_WIDE ? 0.45 : 0.44);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = `800 ${IS_WIDE ? 22 : 20}px monospace`;
+  ctx.fillText(String(spec.chapterLabel || 'CASE FILE').toUpperCase(), cx, cy - 68);
+
+  const barW = (IS_WIDE ? 380 : 280) * e;
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(cx - barW / 2, cy - 38, barW, 4);
+
+  const title = String(spec.title || DATA.title).toUpperCase();
+  let tSz = IS_WIDE ? 56 : 42;
+  ctx.font = `900 ${tSz}px system-ui, -apple-system, sans-serif`;
+  while (ctx.measureText(title).width > W * 0.84 && tSz > 26) { tSz -= 2; ctx.font = `900 ${tSz}px system-ui, -apple-system, sans-serif`; }
+  ctx.fillStyle = '#f8fafc';
+  ctx.globalAlpha = 0.25 + 0.75 * e;
+  ctx.fillText(title, cx, cy + 16);
+  ctx.globalAlpha = 1;
+
+  if (spec.sub) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 ${IS_WIDE ? 22 : 18}px system-ui, sans-serif`;
+    ctx.fillText(String(spec.sub).slice(0, 70), cx, cy + 68);
+  }
+}
+
+function drawTimelineBoard(ctx, shot, k) {
+  drawArchivalBg(ctx, '#38bdf8');
+  const items = Array.isArray(shot.items) && shot.items.length ? shot.items : [{ time: 'DAY 1', event: shot.caption || DATA.subtitle }];
+  const title = String(shot.cardTitle || 'INCIDENT TIMELINE').toUpperCase();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#38bdf8'; ctx.font = `800 ${IS_WIDE ? 20 : 18}px monospace`;
+  ctx.fillText(title, W / 2, IS_WIDE ? 105 : 190);
+
+  const lx = IS_WIDE ? W * 0.24 : 96;
+  const topY = IS_WIDE ? 185 : 270;
+  const rowH = IS_WIDE ? 88 : 96;
+  const visibleCount = Math.max(1, Math.min(items.length, Math.floor(k * (items.length + 0.8)) + 1));
+
+  ctx.strokeStyle = 'rgba(56,189,248,0.35)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(lx, topY); ctx.lineTo(lx, topY + rowH * (items.length - 1)); ctx.stroke();
+
+  items.slice(0, 5).forEach((it, i) => {
+    const y = topY + i * rowH;
+    const on = i < visibleCount;
+    const isNow = i === visibleCount - 1;
+    ctx.beginPath(); ctx.arc(lx, y, isNow ? 13 : 9, 0, Math.PI * 2);
+    ctx.fillStyle = isNow ? '#fbbf24' : (on ? '#38bdf8' : '#334155');
+    ctx.fill();
+    ctx.globalAlpha = on ? 1 : 0.3;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isNow ? '#fde047' : '#38bdf8';
+    ctx.font = `800 ${IS_WIDE ? 22 : 18}px monospace`;
+    ctx.fillText(String(it.time || '').slice(0, 18), lx + 30, y - 14);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = `700 ${IS_WIDE ? 24 : 20}px system-ui, sans-serif`;
+    ctx.fillText(String(it.event || '').slice(0, IS_WIDE ? 56 : 36), lx + 30, y + 16);
+    ctx.globalAlpha = 1;
+  });
+}
+
+function drawDiagramMap(ctx, shot, k) {
+  drawArchivalBg(ctx, '#fb923c');
+  const title = String(shot.cardTitle || 'SCHEMATIC OVERVIEW').toUpperCase();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fb923c'; ctx.font = `800 ${IS_WIDE ? 20 : 18}px monospace`;
+  ctx.fillText(title, W / 2, IS_WIDE ? 98 : 185);
+
+  const bx = IS_WIDE ? 140 : 54, by = IS_WIDE ? 138 : 230;
+  const bw = W - bx * 2, bh = IS_WIDE ? 410 : 520;
+  ctx.fillStyle = 'rgba(15,23,42,0.82)'; ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = 'rgba(251,146,60,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+
+  const pts = Array.isArray(shot.points) && shot.points.length ? shot.points : [
+    { x: 0.2, y: 0.16, label: 'SURFACE', color: '#38bdf8' },
+    { x: 0.5, y: 0.52, label: 'PRIMARY PATH', color: '#fbbf24' },
+    { x: 0.78, y: 0.82, label: 'TARGET ZONE', color: '#ef4444' },
+  ];
+  const e = smooth(k);
+  ctx.strokeStyle = 'rgba(251,191,36,0.72)'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const px = bx + p.x * bw, py = by + p.y * bh;
+    if (i === 0) ctx.moveTo(px, py);
+    else {
+      const prev = pts[i - 1];
+      const segP = Math.max(0, Math.min(1, e * pts.length - (i - 1)));
+      ctx.lineTo(lerp(bx + prev.x * bw, px, segP), lerp(by + prev.y * bh, py, segP));
+    }
+  });
+  ctx.stroke(); ctx.setLineDash([]);
+
+  pts.forEach((p, i) => {
+    const px = bx + p.x * bw, py = by + p.y * bh;
+    const pulse = 1 + Math.sin(k * Math.PI * 4 + i) * 0.16;
+    ctx.beginPath(); ctx.arc(px, py, 20 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = `${p.color || '#fbbf24'}33`; ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2);
+    ctx.fillStyle = p.color || '#fbbf24'; ctx.fill();
+    ctx.textAlign = p.x > 0.68 ? 'right' : 'left';
+    const tx = p.x > 0.68 ? px - 24 : px + 24;
+    ctx.fillStyle = '#f8fafc'; ctx.font = `800 ${IS_WIDE ? 20 : 17}px system-ui, sans-serif`;
+    ctx.fillText(String(p.label || '').slice(0, 34), tx, py - 2);
+    if (p.sub) {
+      ctx.fillStyle = '#94a3b8'; ctx.font = `600 ${IS_WIDE ? 14 : 13}px monospace`;
+      ctx.fillText(String(p.sub).slice(0, 34), tx, py + 19);
+    }
+  });
+}
+
+function drawChromeAndCaptions(ctx, shot, tRel, dof = 0) {
   if (dof > 0.2) {
-    const vg = hctx.createRadialGradient(W / 2, H * 0.48, W * 0.28, W / 2, H * 0.48, H * 0.62);
+    const vg = ctx.createRadialGradient(W / 2, H * 0.48, W * 0.28, W / 2, H * 0.48, Math.max(W, H) * 0.62);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
     vg.addColorStop(1, `rgba(4,7,12,${(dof * 0.42).toFixed(2)})`);
-    hctx.fillStyle = vg; hctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   }
-  // Top case header
-  const g = hctx.createLinearGradient(0, 0, 0, 148);
+  const topH = IS_WIDE ? 92 : 148;
+  const g = ctx.createLinearGradient(0, 0, 0, topH);
   g.addColorStop(0, 'rgba(5,8,14,0.85)'); g.addColorStop(1, 'rgba(5,8,14,0)');
-  hctx.fillStyle = g; hctx.fillRect(0, 0, W, 148);
-  hctx.fillStyle = '#fbbf24'; hctx.font = '800 15px monospace'; hctx.textAlign = 'center';
-  hctx.fillText(DATA.subtitle, W / 2, 66);
-  hctx.fillStyle = '#f8fafc'; hctx.font = '900 25px system-ui, sans-serif';
-  hctx.fillText(DATA.title.toUpperCase(), W / 2, 96);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, topH);
+  ctx.textBaseline = 'alphabetic';
+  if (IS_WIDE) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#fbbf24'; ctx.font = '800 14px monospace';
+    ctx.fillText(String(shot.chapterLabel || DATA.subtitle).toUpperCase(), 42, 38);
+    ctx.fillStyle = '#f8fafc'; ctx.font = '900 22px system-ui, sans-serif';
+    ctx.fillText(DATA.title.toUpperCase(), 42, 66);
+    if (DATA.duration) {
+      ctx.textAlign = 'right';
+      const pct = Math.max(0, Math.min(1, (shot.start + tRel) / DATA.duration));
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(W - 220, 44, 178, 5);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(W - 220, 44, 178 * pct, 5);
+    }
+  } else {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fbbf24'; ctx.font = '800 15px monospace';
+    ctx.fillText(DATA.subtitle, W / 2, 66);
+    ctx.fillStyle = '#f8fafc'; ctx.font = '900 25px system-ui, sans-serif';
+    ctx.fillText(DATA.title.toUpperCase(), W / 2, 96);
+  }
 
-  // Auto-fitting 2-3 word gold karaoke captions (ZERO edge clipping on any phone!)
+  // Auto-fitting karaoke captions (skip during clean Chapter Opener cards)
+  if (shot.mode === 'card') return;
   const words = shot.words || [];
   if (!words.length) return;
   let activeIdx = 0;
   for (let i = 0; i < words.length; i++) if (tRel >= words[i].offset) activeIdx = i;
-  const win = 3;
+  const win = IS_WIDE ? 6 : 3;
   const start = Math.floor(activeIdx / win) * win;
   const slice = words.slice(start, start + win);
-  const maxW = W * 0.84;
-  let size = 46;
-  let gap = 12;
+  const maxW = W * (IS_WIDE ? 0.78 : 0.84);
+  let size = IS_WIDE ? 36 : 46;
   const measureTotal = (sz) => {
-    hctx.font = `900 ${sz}px system-ui, -apple-system, Arial, sans-serif`;
+    ctx.font = `900 ${sz}px system-ui, -apple-system, Arial, sans-serif`;
     const gpx = sz * 0.44;
-    return { total: slice.reduce((a, w) => a + hctx.measureText(w.text).width, 0) + gpx * (slice.length - 1), gpx };
+    return { total: slice.reduce((a, w) => a + ctx.measureText(w.text).width, 0) + gpx * (slice.length - 1), gpx };
   };
   let m = measureTotal(size);
-  while (m.total > maxW && size > 24) { size -= 2; m = measureTotal(size); }
-  gap = m.gpx;
-  hctx.font = `900 ${size}px system-ui, -apple-system, Arial, sans-serif`;
-  hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+  while (m.total > maxW && size > 22) { size -= 2; m = measureTotal(size); }
+  ctx.font = `900 ${size}px system-ui, -apple-system, Arial, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   let x = W / 2 - m.total / 2;
-  const y = H * 0.72;
+  const y = H * (IS_WIDE ? 0.89 : 0.72);
   slice.forEach((wo, i) => {
-    const tw = hctx.measureText(wo.text).width;
+    const tw = ctx.measureText(wo.text).width;
     const isAct = start + i === activeIdx;
     const isKey = EMPH.test(wo.text.replace(/[^a-zA-Z0-9]/g, ''));
-    hctx.save();
-    hctx.translate(x + tw / 2, y);
-    if (isAct) hctx.scale(1.06, 1.06);
-    hctx.lineJoin = 'round'; hctx.lineWidth = Math.max(5, size * 0.18);
-    hctx.strokeStyle = 'rgba(0,0,0,0.90)';
-    hctx.fillStyle = isAct ? (isKey ? '#fb923c' : '#fde047') : (isKey ? '#fef08a' : '#ffffff');
-    hctx.shadowColor = 'rgba(0,0,0,0.85)'; hctx.shadowBlur = 12; hctx.shadowOffsetY = 4;
-    hctx.strokeText(wo.text, 0, 0); hctx.shadowColor = 'transparent'; hctx.fillText(wo.text, 0, 0);
-    hctx.restore();
-    x += tw + gap;
+    ctx.save();
+    ctx.translate(x + tw / 2, y);
+    if (isAct) ctx.scale(1.06, 1.06);
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(5, size * 0.18);
+    ctx.strokeStyle = 'rgba(0,0,0,0.92)';
+    ctx.fillStyle = isAct ? (isKey ? '#fb923c' : '#fde047') : (isKey ? '#fef08a' : '#ffffff');
+    ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+    ctx.strokeText(wo.text, 0, 0); ctx.shadowColor = 'transparent'; ctx.fillText(wo.text, 0, 0);
+    ctx.restore();
+    x += tw + m.gpx;
   });
 }
 
@@ -156,49 +374,65 @@ window.renderAt = (t) => {
   const shot = DATA.shots[si];
   const tRel = Math.max(0, t - shot.start);
   const k = Math.max(0, Math.min(1, tRel / Math.max(0.2, shot.dur)));
-  let camName = shot.cam;
-  if ((camName === 'hero_art' || camName === 'left_art' || camName === 'right_art') && !DATA.photos?.[camName]?.dataUrl) {
-    camName = 'orbit';
-  }
-  const c = getCamera(camName, k, t);
-  camera.fov = c.fov; camera.position.set(...c.p); camera.lookAt(...c.tar); camera.updateProjectionMatrix();
+  const mode = shot.mode || '3d';
 
-  // Animate tape reels & drifting dust
-  REELS.forEach((r) => { r.rotation.y = t * 1.1; });
-  WORLD.dust.position.y = Math.sin(t * 0.45) * 0.14;
-  WORLD.dust.rotation.y = t * 0.035;
-
-  // Sweeping flashlight / volumetric gallery spot drift
-  WORLD.sweepCone.rotation.z = Math.sin(t * 0.65) * 0.14;
-  WORLD.keySpot.target.position.set(
-    shot.spot === 'left' ? -6 : (shot.spot === 'right' ? 6 : Math.sin(t * 0.8) * 0.4),
-    shot.spot === 'center' ? 1.15 : 2.8,
-    shot.spot === 'back' ? -6 : 0
-  );
-
-  // Animated painting canvas-slice reveal on 'left_slice' beat (and stays bare afterward!)
-  const slicedShotIdx = DATA.shots.findIndex((s) => s.cam === 'left_slice');
-  if (WORLD.artMeshes.left_art?.material) {
-    if (slicedShotIdx >= 0 && si > slicedShotIdx) {
-      WORLD.artMeshes.left_art.material.opacity = 0;
-      if (WORLD.sliceLine) WORLD.sliceLine.material.opacity = 0;
-    } else if (shot.cam === 'left_slice') {
-      const p = Math.max(0, Math.min(1, (k - 0.15) / 0.65));
-      WORLD.artMeshes.left_art.material.opacity = 1 - p;
-      if (WORLD.sliceLine) {
-        WORLD.sliceLine.material.opacity = p > 0 && p < 0.96 ? 0.95 : 0;
-        WORLD.sliceLine.position.y = lerp(1.2, -1.2, p);
-      }
-    } else {
-      WORLD.artMeshes.left_art.material.opacity = 1;
-      if (WORLD.sliceLine) WORLD.sliceLine.material.opacity = 0;
-    }
-  }
-
-  renderer.render(scene, camera);
-  drawOverlay(shot, tRel, c.dof || 0);
   octx.clearRect(0, 0, W, H);
-  octx.drawImage(glCanvas, 0, 0);
-  octx.drawImage(hudCanvas, 0, 0);
-  return outCanvas.toDataURL('image/jpeg', 0.90).slice(23);
+  hctx.clearRect(0, 0, W, H);
+
+  if (mode === '3d') {
+    let camName = shot.cam || 'establish';
+    if ((camName === 'hero_art' || camName === 'left_art' || camName === 'right_art') && !DATA.photos?.[camName]?.dataUrl) {
+      camName = 'orbit';
+    }
+    const c = getCamera(camName, k, t);
+    camera.fov = c.fov; camera.position.set(...c.p); camera.lookAt(...c.tar); camera.updateProjectionMatrix();
+
+    REELS.forEach((r) => { r.rotation.y = t * 1.1; });
+    if (LIGHTS.length) {
+      const flash = Math.floor(t * 5) % 2 === 0;
+      LIGHTS.forEach((mat, i) => { mat.emissiveIntensity = (i % 2 === 0 ? flash : !flash) ? 2.4 : 0.25; });
+    }
+    WORLD.dust.position.y = Math.sin(t * 0.45) * 0.14;
+    WORLD.dust.rotation.y = t * 0.035;
+    WORLD.sweepCone.rotation.z = Math.sin(t * 0.65) * 0.12;
+    WORLD.keySpot.target.position.set(
+      shot.spot === 'left' ? -6 : (shot.spot === 'right' ? 6 : Math.sin(t * 0.8) * 0.4),
+      shot.spot === 'center' ? 1.15 : 2.8,
+      shot.spot === 'back' ? -6 : 0
+    );
+
+    const slicedShotIdx = DATA.shots.findIndex((s) => s.cam === 'left_slice');
+    if (WORLD.artMeshes.left_art?.material) {
+      if (slicedShotIdx >= 0 && si > slicedShotIdx) {
+        WORLD.artMeshes.left_art.material.opacity = 0;
+        if (WORLD.sliceLine) WORLD.sliceLine.material.opacity = 0;
+      } else if (shot.cam === 'left_slice') {
+        const p = Math.max(0, Math.min(1, (k - 0.15) / 0.65));
+        WORLD.artMeshes.left_art.material.opacity = 1 - p;
+        if (WORLD.sliceLine) {
+          WORLD.sliceLine.material.opacity = p > 0 && p < 0.96 ? 0.95 : 0;
+          WORLD.sliceLine.position.y = lerp(1.2, -1.2, p);
+        }
+      } else {
+        WORLD.artMeshes.left_art.material.opacity = 1;
+        if (WORLD.sliceLine) WORLD.sliceLine.material.opacity = 0;
+      }
+    }
+
+    renderer.render(scene, camera);
+    octx.drawImage(glCanvas, 0, 0);
+    drawChromeAndCaptions(hctx, shot, tRel, c.dof || 0);
+    octx.drawImage(hudCanvas, 0, 0);
+  } else {
+    // Ultra-fast 2D documentary pipeline (skips WebGL render -> ~300x faster!)
+    if (mode === 'photo') drawPhotoFrame(hctx, shot, k);
+    else if (mode === 'card') drawChapterCard(hctx, { chapterLabel: shot.chapterLabel, title: shot.cardTitle, sub: shot.caption }, k);
+    else if (mode === 'timeline') drawTimelineBoard(hctx, shot, k);
+    else if (mode === 'map') drawDiagramMap(hctx, shot, k);
+    else drawChapterCard(hctx, { chapterLabel: shot.chapterLabel, title: shot.cardTitle || DATA.title, sub: shot.caption }, k);
+    drawChromeAndCaptions(hctx, shot, tRel, 0);
+    octx.drawImage(hudCanvas, 0, 0);
+  }
+
+  return outCanvas.toDataURL('image/jpeg', 0.88).slice(23);
 };

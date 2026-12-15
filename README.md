@@ -1,20 +1,20 @@
-# sculta-cinema-3d (v2.0)
+# sculta-cinema-3d (v3.0)
 
-Standalone **multi-scene Three.js PBR + Sculta 3D Crime Diorama** Shorts generator — **zero code from `auto-clipper-shorts` and zero blocky Roblox characters**.
+Standalone **police / SWAT / rescue animated documentary + teaser Short generator** — **100% animation, narration, and open-license archive photos (zero raw bodycam footage)**.
 
-## 6 Architectural 3D Diorama Worlds
-- **`museum`** — Dutch Room gallery, walnut parquet, velvet stanchions, gold frames, animated canvas-slice reveal
-- **`plane`** — Night Boeing 727 cabin, quilted rows, leather briefcase, ripstop parachute pack, boarding pass, cash stack
-- **`vault`** — Brushed-steel bank vault door with brass wheel, diamond, master key, reel tape deck
-- **`prison`** — Steel cellblock corridor bars, sharpened spoon, padlock key, handcuffs, flashlight
-- **`desk`** — Noir detective office with green banker's lamp, cipher note, brass magnifying glass
-- **`lighthouse`** — Stormy coastal watchroom with golden lantern beacon, open logbook, brass key
+## What It Generates Per Run
+1. **Long Documentary (`1920×1080`, 16:9, ~25–28 min)** — 8 chapters blending:
+   - **3D PBR diorama scenes** across 10 rooms (`command`, `street`, `house`, `rescue`, `museum`, `plane`, `vault`, `prison`, `desk`, `lighthouse`)
+   - **Real open-license Wikimedia Commons archive photos** with smooth aspect-safe Ken Burns motion
+   - **Animated chapter title cards**, **incident timelines**, and **schematic diagrams/maps**
+   - **`chapters.txt`**, **`thumbnail.jpg`**, **`metadata-long.json`**, **`credits.md`**, **`sheet-long.jpg`**, and **`long-preview-75s.mp4`**
+2. **Matching Teaser Short (`1080×1920`, 9:16, ~45–55 s)** — best hook and key clues from the exact same case, ending with a call-to-action pointing to the full documentary.
 
-## Upgrades in v2.0
-- Auto-fitting **2–3 word gold karaoke captions** (never clips off phone edges)
-- **Veined marble pedestal + glass vitrine cover** with brass corner mullions
-- **Upgraded 1990s dual-reel magnetic tape deck** (spoked reels, dark tape ribbon, guide rollers, playhead, buttons, LEDs, lit VU meter)
-- **3-link chained chrome handcuffs**, lens-glint brass magnifying glass, pebbled stitched badge wallet
-- **Animated painting canvas-slice reveal** + sweeping volumetric flashlight beam + macro edge bokeh vignette
-- **6 synthesized PCM WAV sound effects** (`boom`, `clink`, `tape`, `slice`, `buzz`, `tick`) synced to narration + two-pass linear `-14 LUFS` audio mastering (`192 kbps` 48 kHz)
-- **Dynamic topic support** (6 curated cases + Wikipedia REST + optional `GROQ_API_KEY` + automatic Wikimedia Commons open-license photo search + optional `wrong-nebula/sculta` custom `.glb` prop builder)
+## Workflow Modes
+- `long_and_short` *(default)* — builds both the 25–28 min documentary (`12` parallel runners) AND the matching teaser Short (`3` parallel runners) simultaneously.
+- `long_only` — builds only the full widescreen documentary.
+- `short_only` — builds a standalone Short using the 6 classic mystery cases or any custom topic.
+
+## Flagship Built-In Case
+- **`2010 San José Mine Rescue — 69 Days Underground`** (8 chapters, ~3,686 words, 12 verified Wikimedia Commons rescue photos, zero API keys required).
+- Type any new police, SWAT, or rescue case into the `topic` workflow input to pull its full Wikipedia article and Wikimedia archive photos automatically (add `GROQ_API_KEY` in repo Secrets for AI chapter rewriting).

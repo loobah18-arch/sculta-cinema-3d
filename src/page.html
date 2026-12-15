@@ -4,8 +4,8 @@
 <meta charset="utf-8" />
 <style>
   html, body { margin: 0; padding: 0; background: #070a10; overflow: hidden; }
-  #wrap { position: relative; width: 720px; height: 1280px; }
-  canvas { position: absolute; top: 0; left: 0; width: 720px; height: 1280px; }
+  #wrap { position: relative; width: 1280px; height: 720px; }
+  canvas { position: absolute; top: 0; left: 0; display: block; }
 </style>
 <script type="importmap">
 {
@@ -18,8 +18,8 @@
 </head>
 <body>
 <div id="wrap">
-  <canvas id="gl" width="720" height="1280"></canvas>
-  <canvas id="hud" width="720" height="1280"></canvas>
+  <canvas id="gl" width="1280" height="720"></canvas>
+  <canvas id="hud" width="1280" height="720"></canvas>
 </div>
 <script type="module" src="/src/engine.js"></script>
 </body>

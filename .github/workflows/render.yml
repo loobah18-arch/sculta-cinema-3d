@@ -1,11 +1,19 @@
-name: Render Sculta 3D Cinema Short
+name: Render Sculta 3D Documentary & Short
 
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: What to render
+        default: long_and_short
+        type: choice
+        options:
+          - long_and_short
+          - long_only
+          - short_only
       topic:
-        description: Case name (or "auto" to rotate real cases, or any new mystery topic)
-        default: '1990 Midnight Museum Heist'
+        description: Case name ("auto" = 2010 San Jose Mine Rescue, or any police/SWAT/rescue topic)
+        default: 'auto'
         type: string
       world:
         description: 3D diorama world override
@@ -13,6 +21,10 @@ on:
         type: choice
         options:
           - auto
+          - command
+          - street
+          - house
+          - rescue
           - museum
           - plane
           - vault
@@ -23,6 +35,7 @@ on:
 jobs:
   prep:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,18 +48,22 @@ jobs:
           npm install
       - run: npm test
       - env:
-          TOPIC: ${{ github.event.inputs.topic || '1990 Midnight Museum Heist' }}
+          MODE: ${{ github.event.inputs.mode || 'long_and_short' }}
+          TOPIC: ${{ github.event.inputs.topic || 'auto' }}
           WORLD: ${{ github.event.inputs.world || 'auto' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node src/render.mjs --prepare-only
       - uses: actions/upload-artifact@v4
         with: { name: sculta-prep, path: work/ }
 
-  shards:
+  long_shards:
     needs: prep
+    if: github.event.inputs.mode != 'short_only'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
-      matrix: { shard: [0, 1, 2, 3, 4] }
+      fail-fast: false
+      matrix: { shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,15 +74,40 @@ jobs:
           npx playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
         with: { name: sculta-prep, path: work/ }
-      - run: node src/render.mjs --shard ${{ matrix.shard }}/5
+      - run: node src/render.mjs --shard ${{ matrix.shard }}/12 --target long
       - uses: actions/upload-artifact@v4
         with:
-          name: sculta-shard-${{ matrix.shard }}
-          path: work/shard-*.mp4
+          name: sculta-long-shard-${{ matrix.shard }}
+          path: work/long-shard-*.mp4
 
-  stitch:
-    needs: shards
+  short_shards:
+    needs: prep
+    if: github.event.inputs.mode != 'long_only'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0, 1, 2] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm install
+          npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with: { name: sculta-prep, path: work/ }
+      - run: node src/render.mjs --shard ${{ matrix.shard }}/3 --target short
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sculta-short-shard-${{ matrix.shard }}
+          path: work/short-shard-*.mp4
+
+  stitch_long:
+    needs: long_shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -76,7 +118,26 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: sculta-prep, path: work/ }
       - uses: actions/download-artifact@v4
-        with: { pattern: sculta-shard-*, path: work/shards/ }
-      - run: node src/render.mjs --stitch
+        with: { pattern: sculta-long-shard-*, path: work/long_shards/ }
+      - run: node src/render.mjs --stitch --target long
       - uses: actions/upload-artifact@v4
-        with: { name: sculta-cinema-3d-short, path: out/ }
+        with: { name: sculta-long-doc, path: out/ }
+
+  stitch_short:
+    needs: short_shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm install
+      - uses: actions/download-artifact@v4
+        with: { name: sculta-prep, path: work/ }
+      - uses: actions/download-artifact@v4
+        with: { pattern: sculta-short-shard-*, path: work/short_shards/ }
+      - run: node src/render.mjs --stitch --target short
+      - uses: actions/upload-artifact@v4
+        with: { name: sculta-teaser-short, path: out/ }

@@ -399,22 +399,174 @@ function buildNote() {
   sheet.position.y = 0.006; g.add(sheet); return g;
 }
 
+function buildRadio() {
+  const g = new THREE.Group();
+  const body = pbr('#1f2937', { roughness: 0.45, metalness: 0.25 });
+  const rubber = pbr('#111827', { roughness: 0.8 });
+  const lcd = makeCanvasTex(128, 64, (ctx, w, h) => {
+    ctx.fillStyle = '#064e3b'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#34d399'; ctx.font = 'bold 20px monospace'; ctx.fillText('CH 04', 14, 28);
+    ctx.fillStyle = '#a7f3d0'; ctx.font = '14px monospace'; ctx.fillText('TAC-DISPATCH', 10, 50);
+  });
+  const chassis = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.055, 0.24, 3, 0.012), body);
+  chassis.position.y = 0.028; chassis.castShadow = true;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.042), pbr('#ffffff', { map: lcd, emissive: '#10b981', emissiveIntensity: 0.5 }));
+  screen.rotation.x = -Math.PI / 2; screen.position.set(0, 0.057, -0.045);
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.16, 8), rubber);
+  ant.rotation.x = Math.PI / 2; ant.position.set(0.036, 0.035, -0.19);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.035, 10), rubber);
+  knob.rotation.x = Math.PI / 2; knob.position.set(-0.032, 0.035, -0.13);
+  g.add(chassis, screen, ant, knob);
+  return g;
+}
+
+function buildShield(label = 'SWAT') {
+  const g = new THREE.Group();
+  const sTex = makeCanvasTex(256, 384, (ctx, w, h) => {
+    ctx.fillStyle = '#181c24'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 8; ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 46px Arial'; ctx.textAlign = 'center';
+    ctx.fillText(String(label || 'SWAT').slice(0, 6).toUpperCase(), w / 2, 230);
+  });
+  const plate = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.022, 0.44, 3, 0.012), pbr('#1f2937', { map: sTex, roughness: 0.4, metalness: 0.3 }));
+  plate.position.y = 0.014; plate.castShadow = true;
+  const view = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.026, 0.07), pbr('#93c5fd', { roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.55 }));
+  view.position.set(0, 0.016, -0.11);
+  g.add(plate, view);
+  return g;
+}
+
+function buildVest() {
+  const g = new THREE.Group();
+  const cTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#1e242b'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#334155';
+    for (let y = 76; y < 220; y += 26) ctx.fillRect(28, y, w - 56, 12);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 26px Arial'; ctx.textAlign = 'center'; ctx.fillText('RESCUE', w / 2, 56);
+  });
+  const body = new THREE.Mesh(new RoundedBoxGeometry(0.30, 0.065, 0.34, 3, 0.02), pbr('#1f2937', { map: cTex, roughness: 0.85 }));
+  body.position.y = 0.034; body.castShadow = true;
+  g.add(body);
+  return g;
+}
+
+function buildLightbar() {
+  const g = new THREE.Group();
+  const metal = pbr('#1e293b', { roughness: 0.35, metalness: 0.8 });
+  const base = new THREE.Mesh(new RoundedBoxGeometry(0.38, 0.045, 0.14, 3, 0.012), metal);
+  base.position.y = 0.024; base.castShadow = true;
+  const redMat = pbr('#ef4444', { emissive: '#ef4444', emissiveIntensity: 2.2, roughness: 0.15, transparent: true, opacity: 0.92 });
+  const blueMat = pbr('#3b82f6', { emissive: '#3b82f6', emissiveIntensity: 0.5, roughness: 0.15, transparent: true, opacity: 0.92 });
+  const red = new THREE.Mesh(new RoundedBoxGeometry(0.14, 0.055, 0.12, 3, 0.014), redMat);
+  red.position.set(-0.10, 0.06, 0);
+  const blue = new THREE.Mesh(new RoundedBoxGeometry(0.14, 0.055, 0.12, 3, 0.014), blueMat);
+  blue.position.set(0.10, 0.06, 0);
+  const mid = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.058, 0.13, 2, 0.008), pbr('#cbd5e1', { roughness: 0.25, metalness: 0.9 }));
+  mid.position.set(0, 0.06, 0);
+  g.add(base, red, blue, mid);
+  g.userData.lights = [redMat, blueMat];
+  return g;
+}
+
+function buildBodycam() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new RoundedBoxGeometry(0.14, 0.048, 0.20, 3, 0.012), pbr('#111827', { roughness: 0.5, metalness: 0.2 }));
+  body.position.y = 0.025; body.castShadow = true;
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.022, 16), pbr('#64748b', { roughness: 0.2, metalness: 0.9 }));
+  ring.position.set(0, 0.052, -0.025);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.026, 16), pbr('#0f172a', { roughness: 0.04, metalness: 0.9 }));
+  glass.rotation.x = -Math.PI / 2; glass.position.set(0, 0.064, -0.025);
+  const ledMat = pbr('#ef4444', { emissive: '#ef4444', emissiveIntensity: 2.0, roughness: 0.2 });
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), ledMat);
+  led.position.set(0.042, 0.055, 0.055);
+  g.add(body, ring, glass, led);
+  g.userData.lights = [ledMat];
+  return g;
+}
+
+function buildMedkit() {
+  const g = new THREE.Group();
+  const mTex = makeCanvasTex(256, 192, (ctx, w, h) => {
+    ctx.fillStyle = '#c2410c'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(w / 2 - 14, h / 2 - 40, 28, 80);
+    ctx.fillRect(w / 2 - 40, h / 2 - 14, 80, 28);
+  });
+  const bag = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.14, 0.24, 4, 0.028), pbr('#c2410c', { map: mTex, roughness: 0.72 }));
+  bag.position.y = 0.07; bag.castShadow = true;
+  const band = new THREE.Mesh(new RoundedBoxGeometry(0.33, 0.025, 0.25, 2, 0.006), pbr('#1e293b', { roughness: 0.7 }));
+  band.position.y = 0.09;
+  g.add(bag, band);
+  return g;
+}
+
+function buildEvidenceMarker() {
+  const g = new THREE.Group();
+  const tex = makeCanvasTex(160, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#facc15'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 92px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('1', w / 2, h / 2 + 6);
+  });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.16, 4), pbr('#facc15', { map: tex, roughness: 0.48 }));
+  cone.rotation.y = Math.PI / 4; cone.position.y = 0.08; cone.castShadow = true;
+  g.add(cone);
+  return g;
+}
+
+function buildMapBoard() {
+  const g = new THREE.Group();
+  const tex = makeCanvasTex(320, 220, (ctx, w, h) => {
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+    for (let x = 24; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 24; y < h; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]); ctx.strokeRect(58, 42, 198, 128); ctx.setLineDash([]);
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(162, 106, 9, 0, Math.PI * 2); ctx.fill();
+  });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.012, 0.27), pbr('#ffffff', { map: tex, roughness: 0.5 }));
+  board.position.y = 0.008;
+  g.add(board);
+  return g;
+}
+
+function buildCapsule() {
+  const g = new THREE.Group();
+  const steel = pbr('#cbd5e1', { roughness: 0.24, metalness: 0.88 });
+  const red = pbr('#dc2626', { roughness: 0.35, metalness: 0.35 });
+  const white = pbr('#f8fafc', { roughness: 0.35, metalness: 0.2 });
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.30, 20), white);
+  tube.rotation.z = Math.PI / 2; tube.position.y = 0.072; tube.castShadow = true;
+  const band1 = new THREE.Mesh(new THREE.CylinderGeometry(0.071, 0.071, 0.045, 20), red);
+  band1.rotation.z = Math.PI / 2; band1.position.set(-0.08, 0.072, 0);
+  const band2 = new THREE.Mesh(new THREE.CylinderGeometry(0.071, 0.071, 0.045, 20), red);
+  band2.rotation.z = Math.PI / 2; band2.position.set(0.08, 0.072, 0);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.085, 20), steel);
+  cap.rotation.z = -Math.PI / 2; cap.position.set(0.19, 0.072, 0);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.032, 0.02), pbr('#0ea5e9', { emissive: '#0284c7', emissiveIntensity: 0.5 }));
+  win.position.set(0, 0.135, 0);
+  g.add(tube, band1, band2, cap, win);
+  return g;
+}
+
 const BUILDERS = {
   badge: buildBadge, handcuffs: buildHandcuffs, tape_deck: buildTapeDeck, magnifier: buildMagnifier,
   briefcase: buildBriefcase, parachute: buildParachute, ticket: buildTicket, money_stack: buildMoneyStack,
   key: buildKey, spoon: buildSpoon, diamond: buildDiamond, flashlight: buildFlashlight, note: buildNote,
+  radio: buildRadio, shield: buildShield, vest: buildVest, lightbar: buildLightbar, bodycam: buildBodycam,
+  medkit: buildMedkit, evidence_marker: buildEvidenceMarker, map_board: buildMapBoard, capsule: buildCapsule,
 };
 
 const SLOTS = [
-  [-0.36, 1.09, 0.16, 0.25],
-  [0.34, 1.09, 0.18, -0.35],
+  [-0.44, 1.09, 0.14, 0.22],
+  [0.42, 1.09, 0.16, -0.32],
   [-0.02, 1.09, -0.22, 0.0],
-  [0.02, 1.09, 0.30, 0.55],
+  [0.02, 1.09, 0.32, 0.45],
 ];
 
 export function populatePedestal(scene, propNames = [], label = 'BOSTON PD') {
   const placed = {};
   let reels = [];
+  let lights = [];
   propNames.slice(0, 4).forEach((name, i) => {
     const fn = BUILDERS[name] || buildNote;
     const obj = fn(label);
@@ -424,6 +576,7 @@ export function populatePedestal(scene, propNames = [], label = 'BOSTON PD') {
     scene.add(obj);
     placed[name] = obj;
     if (obj.userData.reels) reels = reels.concat(obj.userData.reels);
+    if (obj.userData.lights) lights = lights.concat(obj.userData.lights);
   });
-  return { placed, reels };
+  return { placed, reels, lights };
 }
