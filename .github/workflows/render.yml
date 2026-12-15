@@ -4,9 +4,21 @@ on:
   workflow_dispatch:
     inputs:
       topic:
-        description: Case topic
+        description: Case name (or "auto" to rotate real cases, or any new mystery topic)
         default: '1990 Midnight Museum Heist'
         type: string
+      world:
+        description: 3D diorama world override
+        default: auto
+        type: choice
+        options:
+          - auto
+          - museum
+          - plane
+          - vault
+          - prison
+          - desk
+          - lighthouse
 
 jobs:
   prep:
@@ -22,7 +34,11 @@ jobs:
           pip install -q edge-tts
           npm install
       - run: npm test
-      - run: node src/render.mjs --prepare-only
+      - env:
+          TOPIC: ${{ github.event.inputs.topic || '1990 Midnight Museum Heist' }}
+          WORLD: ${{ github.event.inputs.world || 'auto' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node src/render.mjs --prepare-only
       - uses: actions/upload-artifact@v4
         with: { name: sculta-prep, path: work/ }
 

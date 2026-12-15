@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
-export async function muxFinal({ video, voiceEntries, musicWav, duration, outMp4, outW = 1080, outH = 1920 }) {
+export async function muxFinal({ video, voiceEntries, sfxEntries = [], musicWav, duration, outMp4, outW = 1080, outH = 1920 }) {
   const inputs = ['-y', '-v', 'error'];
   const filters = [];
   const vLabels = [];
+  const sLabels = [];
   let idx = 0;
+
   for (const v of voiceEntries) {
     inputs.push('-i', v.mp3);
     const ms = Math.round(v.start * 1000);
@@ -15,12 +17,22 @@ export async function muxFinal({ video, voiceEntries, musicWav, duration, outMp4
     vLabels.push(`[${lbl}]`);
     idx++;
   }
+  for (const s of sfxEntries) {
+    if (!s?.file || !fs.existsSync(s.file)) continue;
+    inputs.push('-i', s.file);
+    const ms = Math.round(Math.max(0, s.at) * 1000);
+    const lbl = `s${idx}`;
+    filters.push(`[${idx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${s.gain ?? 0.32},adelay=${ms}|${ms}[${lbl}]`);
+    sLabels.push(`[${lbl}]`);
+    idx++;
+  }
   inputs.push('-i', musicWav);
   const mIdx = idx++;
   filters.push(`${vLabels.join('')}amix=inputs=${vLabels.length}:normalize=0:duration=longest,highpass=f=85,equalizer=f=3200:t=q:w=1.4:g=2.5,acompressor=threshold=-18dB:ratio=3:attack=5:release=60,volume=1.18,asplit=2[vmain][vsc]`);
   filters.push(`[${mIdx}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,equalizer=f=2800:t=q:w=1.2:g=-3,volume=0.45[mraw]`);
   filters.push(`[mraw][vsc]sidechaincompress=threshold=0.028:ratio=4:attack=35:release=450[mduck]`);
-  filters.push(`[vmain][mduck]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.95[apremix]`);
+  const allMix = ['[vmain]', '[mduck]', ...sLabels];
+  filters.push(`${allMix.join('')}amix=inputs=${allMix.length}:normalize=0:duration=longest,alimiter=limit=0.95[apremix]`);
 
   const tmpPremix = path.join(path.dirname(outMp4), `._premix_${process.pid}.wav`);
   try {
@@ -57,7 +69,6 @@ const run = (args) => new Promise((res, rej) => {
 });
 const runCap = (args) => new Promise((res, rej) => {
   const p = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  let err = '';
-  p.stderr.on('data', (c) => { err += c.toString(); });
+  let err = ''; p.stderr.on('data', (c) => { err += c.toString(); });
   p.on('close', (c) => (c === 0 ? res(err) : rej(new Error(`ffmpeg exited ${c}`))));
 });
