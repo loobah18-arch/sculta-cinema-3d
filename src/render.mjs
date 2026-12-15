@@ -6,6 +6,8 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 import { resolveCase } from './script_writer.mjs';
 import { resolveLongAndShort } from './long_writer.mjs';
+import { generateSceneRecipes } from './scene_recipe.mjs';
+import { ensureRocketboxAssets } from './rocketbox.mjs';
 import { fetchCasePhotos } from './fetch_photos.mjs';
 import { writeSuspenseMusic } from './music.mjs';
 import { generateSfxBank } from './sfx.mjs';
@@ -115,9 +117,31 @@ if (flag('prepare-only')) {
     await buildPrep({ ...c, rate: '+8%' }, { target: 'short', width: 720, height: 1280, fps: 30, gapSec: 0.36, cardBonusSec: 0, photos, sfxBank, customGlbUrl });
   } else {
     const { longCase, shortCase } = await resolveLongAndShort(topic, { worldOverride });
+    const testBeats = Number(process.env.TEST_BEATS || 0);
+    if (testBeats > 0) longCase.shots = longCase.shots.slice(0, testBeats);
     console.log(`[sculta-3d] case="${longCase.title}" world=${longCase.world} mode=${mode} longBeats=${longCase.shots.length} shortBeats=${shortCase.shots.length}`);
     const photos = await fetchCasePhotos(longCase.photos, path.join(WORK, 'photos'));
-    await buildPrep(longCase, { target: 'long', width: 1280, height: 720, fps: 15, gapSec: 0.65, cardBonusSec: 0.8, photos, sfxBank });
+    const rocketbox = await ensureRocketboxAssets(path.join(WORK, 'rocketbox'));
+
+    const idx3d = longCase.shots.map((s, i) => (s.mode === '3d' ? i : -1)).filter((i) => i >= 0);
+    const recipes = await generateSceneRecipes(idx3d.map((i) => longCase.shots[i]), process.env.GROQ_API_KEY || '');
+    const fallbackBeats = [];
+    idx3d.forEach((shotIndex, j) => {
+      const r = recipes[j];
+      const s = longCase.shots[shotIndex];
+      if (!r || r.usePhoto) {
+        fallbackBeats.push({ beat: shotIndex, line: String(s.line || '').slice(0, 160) });
+        longCase.shots[shotIndex] = { ...s, mode: 'photo', photoSlot: s.photoSlot || 'hero_art' };
+      } else {
+        longCase.shots[shotIndex] = { ...s, mode: 'story', recipe: r };
+      }
+    });
+    fs.writeFileSync(path.join(WORK, 'quality_report.json'), JSON.stringify({
+      case: longCase.title, totalBeats: longCase.shots.length,
+      generated3D: idx3d.length - fallbackBeats.length, photoFallbacks: fallbackBeats,
+      generatedAt: new Date().toISOString(),
+    }, null, 2));
+    await buildPrep(longCase, { target: 'long', width: 1280, height: 720, fps: 15, gapSec: 0.65, cardBonusSec: 0.8, photos, sfxBank, rocketbox });
     if (mode !== 'long_only') {
       await buildPrep(shortCase, { target: 'short', width: 720, height: 1280, fps: 30, gapSec: 0.36, cardBonusSec: 0, photos, sfxBank });
     }
@@ -140,7 +164,8 @@ if (shardArg) {
   await page.evaluate((p) => window.initScene(p), {
     width: prep.width, height: prep.height, duration: prep.duration,
     title: prep.title, subtitle: prep.subtitle, world: prep.world, label: prep.label,
-    pedestalProps: prep.pedestalProps, customGlbUrl: prep.customGlbUrl, shots: prep.shots, photos: prep.photos,
+    pedestalProps: prep.pedestalProps, customGlbUrl: prep.customGlbUrl, rocketbox: prep.rocketbox,
+    shots: prep.shots, photos: prep.photos,
   });
   const outShard = path.join(WORK, `${target}-shard-${String(si).padStart(2, '0')}.mp4`);
   const crf = target === 'long' ? '22' : '18';
@@ -184,6 +209,9 @@ if (flag('stitch')) {
 
   if (fs.existsSync(path.join(WORK, 'photos', 'credits.md'))) {
     fs.copyFileSync(path.join(WORK, 'photos', 'credits.md'), path.join(OUT, 'credits.md'));
+  }
+  if (fs.existsSync(path.join(WORK, 'quality_report.json'))) {
+    fs.copyFileSync(path.join(WORK, 'quality_report.json'), path.join(OUT, 'quality_report.json'));
   }
 
   if (target === 'long') {
