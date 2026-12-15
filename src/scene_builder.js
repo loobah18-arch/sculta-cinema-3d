@@ -47,6 +47,7 @@ function humanFigure(g, x, z, hue, action) {
     arm.position.set(sx * 0.27, 1.12, 0); arm.rotation.z = sx * 0.12; h.add(arm);
   }
   h.position.set(x, 0, z);
+  h.scale.setScalar(1.25);
   h.userData = { action, phase: (x * 7 + z * 13) % 6 };
   g.add(h); rig.push(h);
 }
