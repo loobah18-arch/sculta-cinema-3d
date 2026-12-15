@@ -16,8 +16,8 @@ export function normalizeRecipe(raw, index = 0) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const shapes = Array.isArray(r.shapes) ? r.shapes.slice(0, 40).map((s) => ({
     type: pick(s?.type, SHAPE_TYPES, 'box'),
-    size: Array.isArray(s?.size) ? s.size.slice(0, 3).map((n) => num(n, 1, 0.02, 30)) : [1, 1, 1],
-    pos: Array.isArray(s?.pos) ? s.pos.slice(0, 3).map((n) => num(n, 0)) : [0, 0, 0],
+    size: Array.isArray(s?.size) ? s.size.slice(0, 3).map((n) => num(n, 1, 0.02, 12)) : [1, 1, 1],
+    pos: Array.isArray(s?.pos) ? s.pos.slice(0, 3).map((n) => num(n, 0, -8, 8)) : [0, 0, 0],
     rot: Array.isArray(s?.rot) ? s.rot.slice(0, 3).map((n) => num(n, 0, -6, 6)) : [0, 0, 0],
     color: hex(s?.color, '#6b7280'),
     metal: num(s?.metal, 0.05, 0, 1),
@@ -32,7 +32,7 @@ export function normalizeRecipe(raw, index = 0) {
     avatar: pick(a?.avatar, AVATARS, 'security_male'),
     count: Math.max(0, Math.min(40, Math.floor(num(a?.count, 2, 0, 40)))),
     action: pick(a?.action, ACTIONS, 'idle'),
-    pos: Array.isArray(a?.pos) ? a.pos.slice(0, 2).map((n) => num(n, 0, -8, 8)) : [0, -1],
+    pos: Array.isArray(a?.pos) ? a.pos.slice(0, 2).map((n) => num(n, 0, -4, 4)) : [0, -1],
   })) : [];
   const cam = r.camera && typeof r.camera === 'object' ? r.camera : {};
   const rawCuts = Array.isArray(r.cuts) ? r.cuts.slice(0, 4) : [];
@@ -45,9 +45,17 @@ export function normalizeRecipe(raw, index = 0) {
     note: String(r.note || '').slice(0, 140),
     shapes, lights, actors, cuts,
     camera: {
-      pos: Array.isArray(cam.pos) ? cam.pos.slice(0, 3).map((n) => num(n, 0)) : [0, 2.4, 6.2],
-      target: Array.isArray(cam.target) ? cam.target.slice(0, 3).map((n) => num(n, 0, -20, 20)) : [0, 1.2, -1],
-      fov: num(cam.fov, 46, 20, 90),
+      pos: [
+        num(cam.pos?.[0], 0, -6, 6),
+        num(cam.pos?.[1], 2.4, 2.0, 4.5),
+        num(cam.pos?.[2], 6.2, 3.2, 8.5),
+      ],
+      target: [
+        num(cam.target?.[0], 0, -5, 5),
+        num(cam.target?.[1], 1.2, 1.0, 3),
+        num(cam.target?.[2], -1, -5, 2),
+      ],
+      fov: num(cam.fov, 46, 30, 60),
     },
     fog: hex(r.fog, '#0a0f16'),
     usePhoto: false,

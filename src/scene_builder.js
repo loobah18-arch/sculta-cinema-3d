@@ -6,7 +6,7 @@ const mat = (s) => new THREE.MeshStandardMaterial({
   color: s.color, roughness: s.glass ? 0.08 : 0.82,
   metalness: s.metal || 0.02,
   transparent: !!s.glass, opacity: s.glass ? 0.18 : 1,
-  side: s.glass ? THREE.DoubleSide : THREE.FrontSide,
+  side: s.glass || s.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
   depthWrite: !s.glass,
 });
 
@@ -24,7 +24,7 @@ function disposeGroup(g) {
 function geometryFor(s) {
   const z = s.size || [1, 1, 1];
   switch (s.type) {
-    case 'cylinder': return new THREE.CylinderGeometry(Math.abs(z[0] || 0.5), Math.abs(z[0] || 0.5), Math.abs(z[1] || 2), 18, 1, false);
+    case 'cylinder': return new THREE.CylinderGeometry(Math.abs(z[0] || 0.5), Math.abs(z[0] || 0.5), Math.abs(z[1] || 2), 18, 1, true);
     case 'sphere': return new THREE.SphereGeometry(Math.abs(z[0] || 0.5), 14, 10);
     case 'plane': return new THREE.PlaneGeometry(Math.abs(z[0] || 4), Math.abs(z[2] || 4));
     case 'cone': return new THREE.ConeGeometry(Math.abs(z[0] || 1), Math.abs(z[1] || 2), 14);
