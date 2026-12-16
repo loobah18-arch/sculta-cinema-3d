@@ -44,7 +44,12 @@ const API_GUIDE = `You write C++ scene.hpp for our high-quality CPU human render
 Available API (from renderlib.hpp):
 - V{x,y,z}. Ink via ink(0xRRGGBB, finish) where finish = Fin::matte|cloth|skin|metal|glass|lamp|rock. CRITICAL: clothes MUST use Fin::cloth, skin MUST use Fin::skin, helmets Fin::metal, rock/timber Fin::rock. NEVER use Fin::lamp for people's clothing — it makes them glow blue/white. Only lamps and reflective strips use Fin::lamp.
 - humAN: human(Scene &s, V feet, float height, Ink clothes, Ink skin, Ink helmet, float yaw, float t, int pose, bool helmet, int variant). pose 0 idle,1 walk,2 wave,3 work,4 seated,5 cheering,6 worried. Faces point toward +z (camera) at yaw 0. Vary yaw slightly per person for natural grouping.
-- mineSet(Scene &s, V lampPos, Ink timber, Ink steel, Ink rock) builds a receding timber mine tunnel with rails, sleepers, rubble and a lamp. Use it for underground scenes.
+- SCENE SETS — pick ONE that matches the narration and call it at the start of build():
+  * mineSet(Scene &s, V lampPos, Ink timber, Ink steel, Ink rock) — underground tunnel, rails, rubble. For cave-in / trapped underground / shaft.
+  * refugeRoom(Scene &s, Ink wall, Ink floorC) — enclosed refuge with benches. For men sheltering / sharing food / waiting inside.
+  * surfaceCamp(Scene &s, Ink tent, Ink groundC, Ink steel) — desert tents and signs. For families waiting / surface camp / Camp Esperanza.
+  * drillRig(Scene &s, Ink steel, Ink rock, Ink lamp) — drilling derrick and pipe. For drilling / borehole / rescue rig.
+  Use DIFFERENT sets across beats so the video changes location with the story. Only one set per beat.
 - ground(Scene &s, V center, V size, Ink), rockpile(Scene &s, V center, float spread, Ink, int seed), lampPost(Scene &s, V pos, Ink pole, Ink glow).
 - Scene s: s.box(V,V,Ink), s.ball(V,V,Ink), s.rod(V,V,float,Ink), s.tube(V,V,float,float,Ink), s.oval(V,V,V,V,Ink), s.beam(V,V,float,float,Ink), s.quad(V,V,V,V,Ink).
 - FilmShader sh: sh.fogColor, sh.skyTop, sh.skyLow (V via rgb()), sh.cameraPreset (int 0..7). Pick the camera that fits the beat: 0 front group,1 low hero,2 high overview,3 from left,4 from right,5 dolly close,6 slow orbit,7 wide establishing. Set sh.cameraPreset=<number> in configure(). Different beats should use different presets for cinematic variety.

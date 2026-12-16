@@ -85,6 +85,33 @@ inline void human(Scene &s, V base, float h, Ink clothes, Ink skin, Ink helm,
 // ---- Environment helpers ----
 inline void ground(Scene &s, V center, V size, Ink c) { s.box(center, size, c); }
 inline void rockpile(Scene &s, V center, float spread, Ink c, int seed); // forward decl
+
+// Distinct scene sets for different narration beats (all build inside the fixed stage).
+inline void surfaceCamp(Scene &s, Ink tent, Ink groundC, Ink steel) {
+  ground(s, {0, -0.5f, -3}, {14, 1.f, 14}, groundC);
+  for (int i = 0; i < 3; i++) {
+    float x = (i - 1) * 3.f;
+    s.oval({x, 0.9f, -4.5f}, X * 1.4f, Y * 1.1f, Z * 1.4f, tent, 10, 7); // dome tent
+  }
+  s.rod({-2, 0.6f, -1}, {2, 0.6f, -1}, 0.04f, steel, 8); // rope line
+  for (int i = 0; i < 6; i++) s.box({-2 + i * 0.8f, 0.75f, -1}, {0.5f, 0.3f, 0.02f}, ink(0xe8e2d0, Fin::cloth)); // signs
+}
+inline void drillRig(Scene &s, Ink steel, Ink rock, Ink lamp) {
+  ground(s, {0, -0.5f, -3}, {14, 1.f, 14}, rock);
+  s.box({0, 2.2f, -4}, {1.6f, 4.4f, 1.6f}, steel);        // derrick tower
+  s.rod({0, 4.4f, -4}, {0, 0.2f, -4}, 0.12f, steel, 10);  // drill pipe
+  s.box({0, 4.6f, -4}, {2.4f, 0.3f, 2.4f}, steel);
+  s.rod({-2, 0.1f, -4}, {2, 0.1f, -4}, 0.06f, lamp, 8);
+  rockpile(s, {2.5f, 0, -5}, 1.5f, rock, 4);
+}
+inline void refugeRoom(Scene &s, Ink wall, Ink floorC) {
+  ground(s, {0, -0.5f, -3}, {12, 1.f, 12}, floorC);
+  ground(s, {0, 2.5f, -6.5f}, {12, 5, 0.4f}, wall);
+  ground(s, {-6, 2.5f, -2}, {0.4f, 5, 12}, wall);
+  ground(s, {6, 2.5f, -2}, {0.4f, 5, 12}, wall);
+  s.box({-2, 0.5f, -4}, {2.4f, 0.2f, 0.8f}, ink(0x7a5a3a, Fin::rock)); // bench
+  s.box({2, 0.5f, -4}, {2.4f, 0.2f, 0.8f}, ink(0x7a5a3a, Fin::rock));
+}
 // A receding mine tunnel: timber supports getting smaller into darkness, rails, rubble.
 inline void mineSet(Scene &s, V lightPos, Ink timber, Ink steel, Ink rock) {
   for (int i = 0; i < 7; i++) {
