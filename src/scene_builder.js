@@ -106,10 +106,12 @@ export function buildScene(scene, recipe) {
   }
   for (const a of (recipe.actors || [])) placeCrowd(g, a);
 
-  const hemi = new THREE.HemisphereLight('#b9d4f8', '#1a1520', 0.6);
+  const hemi = new THREE.HemisphereLight('#cfe2ff', '#2a1f18', 1.1);
   scene.add(hemi); lights.push(hemi);
-  const key = new THREE.SpotLight('#fff0d0', 22, 20, Math.PI / 4, 0.6, 1.2);
-  key.position.set(1.5, 5.4, 3.6); key.target.position.set(0, 1.1, -1);
+  const key = new THREE.SpotLight('#fff0d0', 42, 24, Math.PI / 3.4, 0.55, 1.2);
+  key.position.set(2.5, 5.6, 5); key.target.position.set(0, 1.4, 0);
+  const fill = new THREE.DirectionalLight('#ffd9a8', 0.7);
+  fill.position.set(-3, 2.5, 5); scene.add(fill); lights.push(fill);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
   scene.add(key, key.target); lights.push(key, key.target);
 

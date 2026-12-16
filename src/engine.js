@@ -370,8 +370,18 @@ function storyCamera(recipe, si, k, t) {
     : {};
   // Ensure there is at least a hero so computeCamera never aims at empty space.
   if (!actors.hero) actors.hero = { x: 0, z: 0.4, y0: 0, h: 1.8, yaw: 0, headFrac: 0.88 };
-  const d = computeCamera({ type, a: 'hero', b: 'partner', fov: c.fov || 44 }, actors, k, t, 'room');
-  return { p: d.pos, tar: d.target, fov: d.fov };
+  // Pull back slightly from tight shots so the whole head/torso stays in frame.
+  const spec = { type, a: 'hero', b: 'partner', fov: c.fov || 44 };
+  const d = computeCamera(spec, actors, k, t, 'room');
+  const hero = actors.hero;
+  let pos = d.pos;
+  if ((type === 'close' || type === 'insert') && hero) {
+    const dx = pos[0] - hero.x, dz = pos[2] - hero.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    const nd = dist * 1.35;
+    pos = [hero.x + (dx / dist) * nd, pos[1], hero.z + (dz / dist) * nd];
+  }
+  return { p: pos, tar: d.target, fov: d.fov };
 }
 
 let STORY_ACTORS = [];
