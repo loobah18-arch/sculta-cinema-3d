@@ -15,44 +15,64 @@ inline Ink ink(unsigned hex, int fin) { return Ink(hex, fin); }
 // base = feet position; h = height (~2 units); yaw rotates the figure.
 // pose: 0 idle, 1 walk, 2 wave, 3 work, 4 seated/trapped.
 inline void human(Scene &s, V base, float h, Ink clothes, Ink skin, Ink helm,
-                  float yaw, float t, int pose = 0, bool helmet = true) {
+                  float yaw, float t, int pose = 0, bool helmet = true, int variant = 0) {
   float sc = h / 2.0f;
   Basis b; b.p = base;
   b = b.yaw(yaw);
   auto at = [&](float x, float y, float z) { return b.at(x * sc, y * sc, z * sc); };
-  float sway = (pose == 1) ? sinf(t * 6.f) * 0.35f : 0.f;
+  // small per-person variation so the crowd isn't clones
+  float bulk = 0.92f + 0.16f * randf(variant * 3 + 1);
+  float tilt = (randf(variant * 5 + 2) - 0.5f) * 0.10f;
+  Ink pants = ink(0x2a3240 + (variant % 3) * 0x060608, Fin::cloth);
+  float sway = (pose == 1) ? sinf(t * 6.f + variant) * 0.35f : 0.f;
   float arm = (pose == 2) ? -0.9f + sinf(t * 8.f) * 0.18f : (pose == 3 ? -0.7f : 0.05f);
   float sit = (pose == 4) ? 0.45f : 0.f;
+  float sy = 1.f - sit * 0.2f;
 
-  // legs
-  s.rod(at(0.18f, 0.95f, 0), at(0.18f + sway, 0.12f, 0), 0.09f * sc, ink(0x24313f, Fin::cloth), 8);
-  s.rod(at(-0.18f, 0.95f, 0), at(-0.18f - sway, 0.12f, 0), 0.09f * sc, ink(0x24313f, Fin::cloth), 8);
-  // boots
-  s.box(at(0.18f + sway, 0.07f, 0.06f), V(0.18f, 0.12f, 0.32f) * sc, ink(0x14181d, Fin::matte));
-  s.box(at(-0.18f - sway, 0.07f, 0.06f), V(0.18f, 0.12f, 0.32f) * sc, ink(0x14181d, Fin::matte));
-  // torso (tapered via stacked boxes)
-  s.box(at(0, 1.28f - sit * 0.2f, 0), V(0.66f, 0.80f, 0.42f) * sc, clothes);
-  s.box(at(0, 1.58f - sit * 0.2f, 0), V(0.58f, 0.28f, 0.38f) * sc, clothes);
-  s.box(at(0, 1.02f - sit * 0.2f, 0), V(0.52f, 0.16f, 0.38f) * sc, ink(0x2a2f38, Fin::cloth)); // belt
-  // reflective safety strip on the chest
-  s.box(at(0, 1.42f - sit * 0.2f, 0.22f), V(0.60f, 0.08f, 0.03f) * sc, ink(0xcfd8e0, Fin::lamp));
-  // arms with hands
-  s.rod(at(0.44f, 1.72f, 0), at(0.50f + arm * 0.5f, 1.05f, 0.06f), 0.075f * sc, clothes, 8);
-  s.rod(at(-0.44f, 1.72f, 0), at(-0.50f - arm * 0.3f, 1.05f, 0.06f), 0.075f * sc, clothes, 8);
-  s.ball(at(0.52f + arm * 0.5f, 1.0f, 0.06f), V(0.10f, 0.13f, 0.09f) * sc, skin, 8, 6);
-  s.ball(at(-0.52f - arm * 0.3f, 1.0f, 0.06f), V(0.10f, 0.13f, 0.09f) * sc, skin, 8, 6);
-  // neck + head (face points toward +z, i.e. toward camera at yaw 0)
-  float hy = 2.10f - sit * 0.2f;
-  s.rod(at(0, 1.80f - sit * 0.2f, 0), at(0, hy - 0.10f, 0), 0.09f * sc, skin, 8);
-  s.ball(at(0, hy, 0), V(0.21f, 0.25f, 0.20f) * sc, skin, 12, 8);
-  // face details so expressions read at a distance
-  s.box(at(-0.08f, hy + 0.03f, 0.18f), V(0.045f, 0.03f, 0.02f) * sc, ink(0x1a1512, Fin::matte));
-  s.box(at(0.08f, hy + 0.03f, 0.18f), V(0.045f, 0.03f, 0.02f) * sc, ink(0x1a1512, Fin::matte));
-  s.ball(at(0, hy - 0.12f, 0.19f), V(0.07f, 0.04f, 0.04f) * sc, ink(0x6b3b2e, Fin::skin), 8, 6); // mouth
+  // legs with tapered thighs/calves
+  s.oval(at(0.17f, 0.62f, 0), X * (0.11f * sc), Y * (0.42f * sc), Z * (0.11f * sc), pants, 8, 6);
+  s.oval(at(-0.17f, 0.62f, 0), X * (0.11f * sc), Y * (0.42f * sc), Z * (0.11f * sc), pants, 8, 6);
+  s.rod(at(0.17f, 0.95f, 0), at(0.17f + sway, 0.12f, 0), 0.085f * sc, pants, 8);
+  s.rod(at(-0.17f, 0.95f, 0), at(-0.17f - sway, 0.12f, 0), 0.085f * sc, pants, 8);
+  s.box(at(0.17f + sway, 0.06f, 0.07f), V(0.17f, 0.10f, 0.30f) * sc, ink(0x15191f, Fin::matte));
+  s.box(at(-0.17f - sway, 0.06f, 0.07f), V(0.17f, 0.10f, 0.30f) * sc, ink(0x15191f, Fin::matte));
+
+  // smooth ellipsoid torso with subtle lean
+  V tp = at(tilt * 0.3f, 1.36f * sy, 0);
+  s.oval(tp, X * (0.30f * bulk * sc), Y * (0.46f * sc), Z * (0.19f * sc), clothes, 12, 8);
+  s.oval(at(tilt * 0.4f, 1.66f * sy, 0), X * (0.25f * bulk * sc), Y * (0.15f * sc), Z * (0.17f * sc), clothes, 10, 7);
+  // reflective chest strip + belt
+  s.box(at(tilt * 0.3f, 1.44f * sy, 0.19f), V(0.50f * bulk, 0.06f, 0.02f) * sc, ink(0xd2dbe4, Fin::lamp));
+  s.oval(at(0, 1.02f * sy, 0), X * (0.24f * sc), Y * (0.05f * sc), Z * (0.17f * sc), ink(0x22262e, Fin::matte), 10, 6);
+
+  // arms (tapered) with hands
+  s.tube(at(0.40f, 1.66f * sy, 0), at(0.50f + arm * 0.5f, 1.02f, 0.05f), 0.075f * sc, 0.055f * sc, clothes, 8, true, true);
+  s.tube(at(-0.40f, 1.66f * sy, 0), at(-0.50f - arm * 0.3f, 1.02f, 0.05f), 0.075f * sc, 0.055f * sc, clothes, 8, true, true);
+  s.ball(at(0.50f + arm * 0.5f, 0.98f, 0.05f), V(0.09f, 0.12f, 0.08f) * sc, skin, 8, 6);
+  s.ball(at(-0.50f - arm * 0.3f, 0.98f, 0.05f), V(0.09f, 0.12f, 0.08f) * sc, skin, 8, 6);
+
+  // neck + smooth head with face details
+  float hy = 2.06f * sy;
+  s.rod(at(0, 1.74f * sy, 0), at(0, hy - 0.10f, 0), 0.085f * sc, skin, 8);
+  Ink faceSkin = ink((variant % 4 == 0) ? 0xa9683f : ((variant % 4 == 1) ? 0xe0b08a : 0xc98f68), Fin::skin);
+  s.oval(at(0, hy, 0), X * (0.19f * sc), Y * (0.24f * sc), Z * (0.18f * sc), faceSkin, 12, 9);
+  // brow, eyes, nose, mouth (face toward +z)
+  Ink dark = ink(0x1c1512, Fin::matte);
+  s.box(at(-0.075f, hy + 0.05f, 0.165f), V(0.06f, 0.018f, 0.02f) * sc, dark); // eyebrow
+  s.box(at(0.075f, hy + 0.05f, 0.165f), V(0.06f, 0.018f, 0.02f) * sc, dark);
+  s.ball(at(-0.075f, hy + 0.02f, 0.175f), V(0.028f, 0.022f, 0.012f) * sc, ink(0xf2f2ee, Fin::matte), 8, 6);
+  s.ball(at(0.075f, hy + 0.02f, 0.175f), V(0.028f, 0.022f, 0.012f) * sc, ink(0xf2f2ee, Fin::matte), 8, 6);
+  s.oval(at(0, hy - 0.04f, 0.18f), X * (0.03f * sc), Y * (0.04f * sc), Z * (0.06f * sc), faceSkin, 8, 6); // nose
+  s.box(at(0, hy - 0.13f, 0.17f), V(0.08f, 0.02f, 0.015f) * sc, ink(0x6b3b2e, Fin::skin)); // mouth
+  // ears
+  s.ball(at(-0.19f, hy, 0), V(0.035f, 0.06f, 0.03f) * sc, faceSkin, 8, 6);
+  s.ball(at(0.19f, hy, 0), V(0.035f, 0.06f, 0.03f) * sc, faceSkin, 8, 6);
   if (helmet) {
-    // open-face helmet: cap sits high, face stays visible
-    s.ball(at(0, hy + 0.16f, -0.02f), V(0.23f, 0.13f, 0.21f) * sc, helm, 12, 8);
-    s.box(at(0, hy + 0.10f, 0.20f), V(0.36f, 0.05f, 0.14f) * sc, ink(0xd9b25c, Fin::metal)); // brim
+    s.ball(at(0, hy + 0.15f, -0.01f), V(0.22f, 0.12f, 0.20f) * sc, helm, 12, 8);
+    s.box(at(0, hy + 0.09f, 0.19f), V(0.34f, 0.04f, 0.13f) * sc, ink(0xcfae5e, Fin::metal)); // brim
+    s.box(at(0, hy + 0.20f, 0.10f), V(0.06f, 0.03f, 0.20f) * sc, ink(0xf5e4b0, Fin::lamp)); // helmet lamp
+  } else {
+    s.ball(at(0, hy + 0.13f, -0.01f), V(0.20f, 0.11f, 0.19f) * sc, ink(0x2a201a + (variant % 3) * 0x0a0806, Fin::matte), 10, 7); // hair
   }
 }
 
@@ -85,12 +105,17 @@ struct FilmShader {
     float rough = fin == Fin::metal ? 0.18f : (fin == Fin::skin ? 0.55f : (fin == Fin::lamp ? 0.25f : 0.8f));
     float metal = (fin == Fin::metal || fin == Fin::lamp) ? 0.85f : 0.f;
     V n = a.n, v = -a.ray;
-    V h = unit(v + unit(V(-0.4f, 1.f, 0.6f)));
-    float spec = pow(max(0.f, dot(n, h)), mix(8.f, 90.f, 1.f - rough)) * (1.f - rough) * (metal > 0.5f ? 1.6f : 0.5f);
+    V sunDir = unit(V(-0.4f, 1.f, 0.6f));
+    V fillDir = unit(V(0.7f, 0.35f, 0.8f));   // soft fill from camera side
+    V rimDir = unit(V(0.1f, 0.6f, -1.f));     // rim from behind
+    V h = unit(v + sunDir);
+    float spec = pow(max(0.f, dot(n, h)), mix(8.f, 90.f, 1.f - rough)) * (1.f - rough) * (metal > 0.5f ? 1.6f : 0.55f);
     float diff = max(0.f, a.nd) * a.l;
-    float amb = 0.16f + 0.14f * max(0.f, n.y);
+    float fill = max(0.f, dot(n, fillDir)) * 0.28f;
+    float rim = pow(max(0.f, dot(n, rimDir)), 3.f) * 0.35f;
+    float amb = 0.20f + 0.16f * max(0.f, n.y);
     float fres = pow(1.f - max(0.f, dot(n, v)), 4.f) * 0.22f;
-    V light = base * (amb + 0.95f * diff) + rgb(0xffe8c8) * (spec + fres * diff);
+    V light = base * (amb + diff * 0.9f + fill) + rgb(0xffe8c8) * spec + rgb(0x9fc4ff) * rim + rgb(0xffe8c8) * fres * diff;
     if (fin == Fin::lamp) light += base * 0.55f;
     light *= mix(0.5f, 1.f, a.ao);
     float f = 1.f - expf(-a.d * 0.010f);
