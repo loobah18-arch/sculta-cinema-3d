@@ -73,6 +73,56 @@ export function cameraFor(recipe) {
   };
 }
 
+// Build a real environment from the beat description (underground/camp/rig).
+function buildEnvironment(g, recipe) {
+  const note = String(recipe.note || '').toLowerCase();
+  const isMine = /mine|tunnel|shaft|underground|cave|rock|ore|drill|rescue|refuge/.test(note);
+  const isCamp = /camp|tent|famil|surface|desert|wait/.test(note);
+  const wall = new THREE.MeshStandardMaterial({ color: '#3a2e24', roughness: 0.92 });
+  const timber = new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.85 });
+  const steel = new THREE.MeshStandardMaterial({ color: '#6b7785', roughness: 0.35, metalness: 0.8 });
+
+  if (isMine) {
+    // Receding timber supports + rails give real depth.
+    for (let i = 0; i < 8; i++) {
+      const z = -5 - i * 1.4;
+      const span = 3.4 - i * 0.24;
+      const h = 4.4 - i * 0.3;
+      const post = (x) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, h, 0.16), timber);
+        m.position.set(x, h / 2, z); m.castShadow = true; m.receiveShadow = true; g.add(m);
+      };
+      post(-span); post(span);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(span * 2, 0.18, 0.18), timber);
+      beam.position.set(0, h, z); beam.castShadow = true; g.add(beam);
+    }
+    for (const sx of [-0.7, 0.7]) {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 20), steel);
+      rail.rotation.x = Math.PI / 2; rail.position.set(sx, 0.05, -6); g.add(rail);
+    }
+    for (let i = 0; i < 12; i++) {
+      const sleeper = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.05, 0.14), timber);
+      sleeper.position.set(0, 0.02, -i * 0.9); g.add(sleeper);
+    }
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), wall);
+    back.position.set(0, 3, -18); g.add(back);
+    const lamp = new THREE.PointLight('#ffcf8f', 30, 14);
+    lamp.position.set(-3, 3, -3); g.add(lamp); lights.push(lamp);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8),
+      new THREE.MeshBasicMaterial({ color: '#ffe6b0' }));
+    bulb.position.copy(lamp.position); g.add(bulb);
+  } else if (isCamp) {
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(30, 30),
+      new THREE.MeshStandardMaterial({ color: '#b99a6b', roughness: 1 }));
+    sand.rotation.x = -Math.PI / 2; sand.position.y = -0.5; g.add(sand);
+    for (let i = 0; i < 3; i++) {
+      const tent = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2, 4),
+        new THREE.MeshStandardMaterial({ color: '#c2a679', roughness: 0.9 }));
+      tent.position.set((i - 1) * 3, 0.6, -6); g.add(tent);
+    }
+  }
+}
+
 export function buildScene(scene, recipe) {
   if (current) { scene.remove(current); disposeGroup(current); }
   for (const l of lights) scene.remove(l);
@@ -105,6 +155,7 @@ export function buildScene(scene, recipe) {
     g.add(light); lights.push(light);
   }
   for (const a of (recipe.actors || [])) placeCrowd(g, a);
+  buildEnvironment(g, recipe);
 
   const hemi = new THREE.HemisphereLight('#cfe2ff', '#2a1f18', 1.1);
   scene.add(hemi); lights.push(hemi);
