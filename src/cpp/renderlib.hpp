@@ -31,19 +31,28 @@ inline void human(Scene &s, V base, float h, Ink clothes, Ink skin, Ink helm,
   s.box(at(0.18f + sway, 0.07f, 0.06f), V(0.18f, 0.12f, 0.32f) * sc, ink(0x14181d, Fin::matte));
   s.box(at(-0.18f - sway, 0.07f, 0.06f), V(0.18f, 0.12f, 0.32f) * sc, ink(0x14181d, Fin::matte));
   // torso (tapered via stacked boxes)
-  s.box(at(0, 1.35f - sit * 0.2f, 0), V(0.72f, 0.92f, 0.46f) * sc, clothes);
-  s.box(at(0, 1.62f - sit * 0.2f, 0), V(0.60f, 0.30f, 0.42f) * sc, clothes);
+  s.box(at(0, 1.28f - sit * 0.2f, 0), V(0.66f, 0.80f, 0.42f) * sc, clothes);
+  s.box(at(0, 1.58f - sit * 0.2f, 0), V(0.58f, 0.28f, 0.38f) * sc, clothes);
+  s.box(at(0, 1.02f - sit * 0.2f, 0), V(0.52f, 0.16f, 0.38f) * sc, ink(0x2a2f38, Fin::cloth)); // belt
+  // reflective safety strip on the chest
+  s.box(at(0, 1.42f - sit * 0.2f, 0.22f), V(0.60f, 0.08f, 0.03f) * sc, ink(0xcfd8e0, Fin::lamp));
   // arms with hands
   s.rod(at(0.44f, 1.72f, 0), at(0.50f + arm * 0.5f, 1.05f, 0.06f), 0.075f * sc, clothes, 8);
   s.rod(at(-0.44f, 1.72f, 0), at(-0.50f - arm * 0.3f, 1.05f, 0.06f), 0.075f * sc, clothes, 8);
   s.ball(at(0.52f + arm * 0.5f, 1.0f, 0.06f), V(0.10f, 0.13f, 0.09f) * sc, skin, 8, 6);
   s.ball(at(-0.52f - arm * 0.3f, 1.0f, 0.06f), V(0.10f, 0.13f, 0.09f) * sc, skin, 8, 6);
-  // neck + head
-  s.rod(at(0, 1.85f - sit * 0.2f, 0), at(0, 1.98f - sit * 0.2f, 0), 0.10f * sc, skin, 8);
-  s.ball(at(0, 2.13f - sit * 0.2f, 0), V(0.23f, 0.27f, 0.23f) * sc, skin, 12, 8);
+  // neck + head (face points toward +z, i.e. toward camera at yaw 0)
+  float hy = 2.10f - sit * 0.2f;
+  s.rod(at(0, 1.80f - sit * 0.2f, 0), at(0, hy - 0.10f, 0), 0.09f * sc, skin, 8);
+  s.ball(at(0, hy, 0), V(0.21f, 0.25f, 0.20f) * sc, skin, 12, 8);
+  // face details so expressions read at a distance
+  s.box(at(-0.08f, hy + 0.03f, 0.18f), V(0.045f, 0.03f, 0.02f) * sc, ink(0x1a1512, Fin::matte));
+  s.box(at(0.08f, hy + 0.03f, 0.18f), V(0.045f, 0.03f, 0.02f) * sc, ink(0x1a1512, Fin::matte));
+  s.ball(at(0, hy - 0.12f, 0.19f), V(0.07f, 0.04f, 0.04f) * sc, ink(0x6b3b2e, Fin::skin), 8, 6); // mouth
   if (helmet) {
-    s.ball(at(0, 2.27f - sit * 0.2f, 0), V(0.27f, 0.20f, 0.27f) * sc, helm, 12, 8);
-    s.box(at(0, 2.22f - sit * 0.2f, 0.26f), V(0.30f, 0.09f, 0.16f) * sc, ink(0xf2c14e, Fin::lamp));
+    // open-face helmet: cap sits high, face stays visible
+    s.ball(at(0, hy + 0.16f, -0.02f), V(0.23f, 0.13f, 0.21f) * sc, helm, 12, 8);
+    s.box(at(0, hy + 0.10f, 0.20f), V(0.36f, 0.05f, 0.14f) * sc, ink(0xd9b25c, Fin::metal)); // brim
   }
 }
 

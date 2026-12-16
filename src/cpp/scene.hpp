@@ -7,7 +7,7 @@ void build(Scene &s, float t) {
   for (int i = 0; i < 33; i++) {
     float x = (i % 9 - 4) * 0.78f;
     float z = -0.8f - (i / 9) * 0.85f;
-    human(s, {x, 0, z}, 1.7f, (i % 2 ? vest : shirt), skin, helm, -0.25f, t, 4, true);
+    human(s, {x, 0, z}, 1.7f, (i % 2 ? vest : shirt), skin, helm, 0.f, t, 4, true);
   }
 }
 void configure(FilmShader &sh) {
