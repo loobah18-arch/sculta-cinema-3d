@@ -1,0 +1,124 @@
+import * as THREE from 'three';
+
+// Draws any AI recipe made of raw shapes: no fixed scene names, no per-story code.
+
+const mat = (s) => new THREE.MeshStandardMaterial({
+  color: s.color, roughness: s.glass ? 0.08 : 0.82,
+  metalness: s.metal || 0.02,
+  transparent: !!s.glass, opacity: s.glass ? 0.18 : 1,
+  side: s.glass || s.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
+  depthWrite: !s.glass,
+});
+
+let current = null, rig = [], lights = [];
+
+function disposeGroup(g) {
+  g.traverse((o) => {
+    o.geometry?.dispose?.();
+    const m = o.material;
+    if (Array.isArray(m)) m.forEach((x) => x?.dispose?.());
+    else m?.dispose?.();
+  });
+}
+
+function geometryFor(s) {
+  const z = s.size || [1, 1, 1];
+  switch (s.type) {
+    case 'cylinder': return new THREE.CylinderGeometry(Math.abs(z[0] || 0.5), Math.abs(z[0] || 0.5), Math.abs(z[1] || 2), 18, 1, true);
+    case 'sphere': return new THREE.SphereGeometry(Math.abs(z[0] || 0.5), 14, 10);
+    case 'plane': return new THREE.PlaneGeometry(Math.abs(z[0] || 4), Math.abs(z[2] || 4));
+    case 'cone': return new THREE.ConeGeometry(Math.abs(z[0] || 1), Math.abs(z[1] || 2), 14);
+    default: return new THREE.BoxGeometry(Math.abs(z[0] || 1), Math.abs(z[1] || 1), Math.abs(z[2] || 1));
+  }
+}
+
+function humanFigure(g, x, z, hue, action) {
+  const h = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({ color: '#c98f68', roughness: 0.9 });
+  const cloth = new THREE.MeshStandardMaterial({ color: hue, roughness: 0.85 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.55, 4, 8), cloth);
+  torso.position.y = 1.12; torso.castShadow = true; h.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), skin);
+  head.position.y = 1.62; head.castShadow = true; h.add(head);
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.5, 3, 6), new THREE.MeshStandardMaterial({ color: '#2c3542' }));
+    leg.position.set(sx * 0.11, 0.42, 0); leg.castShadow = true; h.add(leg);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.45, 3, 6), cloth);
+    arm.position.set(sx * 0.27, 1.12, 0); arm.rotation.z = sx * 0.12; h.add(arm);
+  }
+  h.position.set(x, 0, z);
+  h.scale.setScalar(1.25);
+  h.userData = { action, phase: (x * 7 + z * 13) % 6 };
+  g.add(h); rig.push(h);
+}
+
+function placeCrowd(g, a) {
+  const n = Math.max(0, Math.min(40, a.count || 0));
+  const hues = ['#b91c1c', '#1d4ed8', '#b45309', '#334155', '#166534'];
+  for (let i = 0; i < n; i++) {
+    const cols = Math.min(7, Math.ceil(Math.sqrt(n * 1.6)));
+    const x = (a.pos?.[0] || 0) + (i % cols - (cols - 1) / 2) * 0.62;
+    const z = (a.pos?.[1] || -1) - Math.floor(i / cols) * 0.68;
+    humanFigure(g, x, z, hues[i % hues.length], a.action);
+  }
+}
+
+export function cameraFor(recipe) {
+  const c = recipe?.camera || {};
+  const arr = (v, d) => (Array.isArray(v) && v.length >= 3 ? v : d);
+  return {
+    p: arr(c.pos, [0, 2.4, 6.2]),
+    tar: arr(c.target, [0, 1.2, -1]),
+    fov: Number(c.fov) || 46,
+  };
+}
+
+export function buildScene(scene, recipe) {
+  if (current) { scene.remove(current); disposeGroup(current); }
+  for (const l of lights) scene.remove(l);
+  current = null; rig = []; lights = [];
+
+  const g = new THREE.Group();
+  scene.add(g); current = g;
+  scene.background = new THREE.Color(recipe.fog || '#0a0f16');
+  scene.fog = new THREE.FogExp2(recipe.fog || '#0a0f16', 0.042);
+
+  for (const s of (recipe.shapes || [])) {
+    const m = new THREE.Mesh(geometryFor(s), mat(s));
+    m.position.set(...(s.pos || [0, 0, 0]));
+    m.rotation.set(...(s.rot || [0, 0, 0]));
+    m.castShadow = !s.glass; m.receiveShadow = true;
+    g.add(m);
+  }
+  for (const l of (recipe.lights || [])) {
+    const light = new THREE.PointLight(l.color || '#ffe4b8', l.intensity || 18, 16);
+    light.position.set(...(l.pos || [0, 4, 2]));
+    g.add(light); lights.push(light);
+  }
+  for (const a of (recipe.actors || [])) placeCrowd(g, a);
+
+  const hemi = new THREE.HemisphereLight('#b9d4f8', '#1a1520', 0.6);
+  scene.add(hemi); lights.push(hemi);
+  const key = new THREE.SpotLight('#fff0d0', 22, 20, Math.PI / 4, 0.6, 1.2);
+  key.position.set(1.5, 5.4, 3.6); key.target.position.set(0, 1.1, -1);
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+  scene.add(key, key.target); lights.push(key, key.target);
+
+  return cameraFor(recipe);
+}
+
+export function animateScene(t) {
+  for (const h of rig) {
+    const { action, phase } = h.userData;
+    const w = Math.sin(t * 2.2 + phase);
+    if (action === 'walk' || action === 'enter') {
+      h.rotation.y = Math.sin(t * 1.2 + phase) * 0.22;
+      h.position.y = Math.abs(w) * 0.04;
+    } else if (action === 'trapped') {
+      h.position.y = Math.sin(t * 1.1 + phase) * 0.025;
+      h.rotation.z = w * 0.04;
+    } else if (action === 'wave') {
+      h.rotation.z = w * 0.08;
+    }
+  }
+}

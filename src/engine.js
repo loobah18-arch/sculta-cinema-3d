@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildPedestal, populatePedestal, pbr } from './props3d.js';
-import { buildWorld } from './worlds.js';
+import { pbr } from './props3d.js';
+import { createHumanStage } from './humans.js';
+import { buildScene, animateScene, cameraFor } from './scene_builder.js';
 
 let W = 1280, H = 720, IS_WIDE = true;
 const wrapEl = document.getElementById('wrap');
@@ -28,7 +29,7 @@ pmrem.dispose();
 const camera = new THREE.PerspectiveCamera(42, W / H, 0.08, 80);
 const texLoader = new THREE.TextureLoader();
 
-let DATA = null, WORLD = null, REELS = [], LIGHTS = [];
+let DATA = null, HUMANS = null, LAST_RECIPE = '', ACTOR_SPECS = [];
 const PHOTO_IMGS = {};
 const EMPH = /^(fake|stolen|missing|unsolved|trapped|rescue|rescued|collapse|capsule|fenix|refuge|drill|swat|police|dispatch|perimeter|breach|lockdown|69|33|700|688|1990|2010|2013|2009|2018|boston|chile|hudson|note|alive|oxygen|emergency|minutes|hours|days|truth|secret|empty|frames|silent|found)$/i;
 
@@ -55,34 +56,20 @@ function loadImg(dataUrl) {
 window.initScene = async (payload) => {
   DATA = payload;
   applyViewport(payload.width || 720, payload.height || 1280);
-  WORLD = buildWorld(scene, payload.world || 'museum');
-  buildPedestal(scene, { vitrine: true });
-  const ped = populatePedestal(scene, payload.pedestalProps || ['radio', 'shield', 'lightbar', 'map_board'], payload.label || 'EVIDENCE');
-  REELS = ped.reels;
-  LIGHTS = ped.lights || [];
-
-  if (payload.customGlbUrl) {
-    try {
-      const loader = new GLTFLoader();
-      const gltf = await loader.loadAsync(payload.customGlbUrl);
-      const model = gltf.scene;
-      const b = new THREE.Box3().setFromObject(model);
-      const sz = new THREE.Vector3(); const ctr = new THREE.Vector3();
-      b.getSize(sz); b.getCenter(ctr);
-      const sc = 0.28 / Math.max(0.01, sz.x, sz.y, sz.z);
-      model.scale.setScalar(sc);
-      model.position.set(-ctr.x * sc, 1.09 - b.min.y * sc, -ctr.z * sc + 0.04);
-      scene.add(model);
-    } catch (e) { console.warn('custom sculta glb skipped', e?.message); }
-  }
 
   for (const [id, info] of Object.entries(payload.photos || {})) {
-    if (!info?.dataUrl) continue;
-    PHOTO_IMGS[id] = await loadImg(info.dataUrl);
-    if (WORLD.artMeshes[id]) {
-      const tex = await texLoader.loadAsync(info.dataUrl);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      WORLD.artMeshes[id].material = pbr('#ffffff', { map: tex, roughness: 0.45, transparent: id === 'left_art', opacity: 1 });
+    if (info?.dataUrl) PHOTO_IMGS[id] = await loadImg(info.dataUrl);
+  }
+
+  if (payload.rocketbox) {
+    try {
+      HUMANS = await createHumanStage({
+        scene,
+        avatars: payload.rocketbox.avatars,
+        anims: payload.rocketbox.anims,
+      });
+    } catch (e) {
+      console.warn('[humans] actors skipped:', e?.message);
     }
   }
   window.renderAt(0);
@@ -367,8 +354,21 @@ function drawChromeAndCaptions(ctx, shot, tRel, dof = 0) {
   });
 }
 
+const ACTION_ANIM = {
+  walk: 'walk', enter: 'walk', talk: 'talk', work: 'work_table',
+  sit: 'sit_chair_idle', wave: 'wave', trapped: 'idle_breathe', idle: 'idle_breathe',
+};
+
+function storyActors(recipe) {
+  return (recipe.actors || []).filter((a) => a.count > 0 && a.count <= 3).slice(0, 2).map((a) => ({
+    avatar: a.avatar || 'security_male',
+    pos: Array.isArray(a.pos) ? a.pos : [-1.2, -0.6],
+    action: ACTION_ANIM[a.action] || 'idle_breathe',
+  }));
+}
+
 window.renderAt = (t) => {
-  if (!DATA || !WORLD) return '';
+  if (!DATA) return '';
   let si = 0;
   for (let i = 0; i < DATA.shots.length; i++) if (t >= DATA.shots[i].start) si = i;
   const shot = DATA.shots[si];
@@ -379,49 +379,31 @@ window.renderAt = (t) => {
   octx.clearRect(0, 0, W, H);
   hctx.clearRect(0, 0, W, H);
 
-  if (mode === '3d') {
-    let camName = shot.cam || 'establish';
-    if ((camName === 'hero_art' || camName === 'left_art' || camName === 'right_art') && !DATA.photos?.[camName]?.dataUrl) {
-      camName = 'orbit';
+  if (mode === 'story') {
+    const recipe = shot.recipe || {};
+    const key = `${si}:${recipe.note || recipe.scene || ''}`;
+    if (key !== LAST_RECIPE) {
+      const near = storyActors(recipe);
+      const crowdRecipe = {
+        ...recipe,
+        actors: (recipe.actors || []).map((a) => (near.some((n) => n.avatar === a.avatar && n.action === ACTION_ANIM[a.action]) ? { ...a, count: 0 } : a)),
+      };
+      buildScene(scene, crowdRecipe);
+      LAST_RECIPE = key;
     }
-    const c = getCamera(camName, k, t);
-    camera.fov = c.fov; camera.position.set(...c.p); camera.lookAt(...c.tar); camera.updateProjectionMatrix();
+    animateScene(t);
+    const c = cameraFor(recipe);
+    camera.fov = c.fov;
+    camera.position.set(...c.p);
+    camera.lookAt(...c.tar);
+    camera.updateProjectionMatrix();
 
-    REELS.forEach((r) => { r.rotation.y = t * 1.1; });
-    if (LIGHTS.length) {
-      const flash = Math.floor(t * 5) % 2 === 0;
-      LIGHTS.forEach((mat, i) => { mat.emissiveIntensity = (i % 2 === 0 ? flash : !flash) ? 2.4 : 0.25; });
-    }
-    WORLD.dust.position.y = Math.sin(t * 0.45) * 0.14;
-    WORLD.dust.rotation.y = t * 0.035;
-    WORLD.sweepCone.rotation.z = Math.sin(t * 0.65) * 0.12;
-    WORLD.keySpot.target.position.set(
-      shot.spot === 'left' ? -6 : (shot.spot === 'right' ? 6 : Math.sin(t * 0.8) * 0.4),
-      shot.spot === 'center' ? 1.15 : 2.8,
-      shot.spot === 'back' ? -6 : 0
-    );
-
-    const slicedShotIdx = DATA.shots.findIndex((s) => s.cam === 'left_slice');
-    if (WORLD.artMeshes.left_art?.material) {
-      if (slicedShotIdx >= 0 && si > slicedShotIdx) {
-        WORLD.artMeshes.left_art.material.opacity = 0;
-        if (WORLD.sliceLine) WORLD.sliceLine.material.opacity = 0;
-      } else if (shot.cam === 'left_slice') {
-        const p = Math.max(0, Math.min(1, (k - 0.15) / 0.65));
-        WORLD.artMeshes.left_art.material.opacity = 1 - p;
-        if (WORLD.sliceLine) {
-          WORLD.sliceLine.material.opacity = p > 0 && p < 0.96 ? 0.95 : 0;
-          WORLD.sliceLine.position.y = lerp(1.2, -1.2, p);
-        }
-      } else {
-        WORLD.artMeshes.left_art.material.opacity = 1;
-        if (WORLD.sliceLine) WORLD.sliceLine.material.opacity = 0;
-      }
-    }
+    ACTOR_SPECS = storyActors(recipe);
+    if (HUMANS) HUMANS.update(t, { actors: ACTOR_SPECS }, tRel, shot.words || []);
 
     renderer.render(scene, camera);
     octx.drawImage(glCanvas, 0, 0);
-    drawChromeAndCaptions(hctx, shot, tRel, c.dof || 0);
+    drawChromeAndCaptions(hctx, shot, tRel, 0);
     octx.drawImage(hudCanvas, 0, 0);
   } else {
     // Ultra-fast 2D documentary pipeline (skips WebGL render -> ~300x faster!)
