@@ -1,14 +1,17 @@
 #pragma once
 void build(Scene &s, float t) {
-  Ink cloth(0x9aa7b4), skin(0xd8a07a);
-  for (int i = 0; i < 4; i++) {
-    float x = (i - 1.5f) * 1.1f;
-    s.box({x, 0.9f, -2}, {0.45f, 1.5f, 0.32f}, cloth);
-    s.ball({x, 1.85f, -2}, {0.18f, 0.18f, 0.18f}, skin);
+  Ink vest = ink(0xd9832a, Fin::cloth), skin = ink(0xc98f68, Fin::skin);
+  Ink helm = ink(0xf0c24e, Fin::lamp), timber = ink(0x6b4a2f, Fin::rock);
+  Ink steel = ink(0x6b7785, Fin::metal), rock = ink(0x4a3c30, Fin::rock);
+  mineSet(s, {-3.2f, 0.2f, -2}, timber, steel, rock);
+  for (int i = 0; i < 12; i++) {
+    float x = -3.f + (i % 5) * 1.3f;
+    float z = -1.f - (i / 5) * 0.9f;
+    human(s, {x, 0, z}, 1.7f, vest, skin, helm, 0.f, t, 4, true, i);
   }
 }
-void configure(DefaultShader &sh) {
-  sh.fogColor = rgb(0x101820);
-  sh.skyTop = rgb(0x2b3d52);
-  sh.skyLow = rgb(0x6b5a46);
+void configure(FilmShader &sh) {
+  sh.fogColor = rgb(0x140f0c);
+  sh.skyTop = rgb(0x2a1f18);
+  sh.skyLow = rgb(0x4a3526);
 }

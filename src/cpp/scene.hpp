@@ -1,18 +1,17 @@
 #pragma once
-void build(Scene &s,float t){
-V lampPos={0.f,2.f,-3.f};
-Ink timber=ink(0x8b5a2b,Fin::rock);
-Ink steel=ink(0x777777,Fin::metal);
-Ink rock=ink(0x555555,Fin::rock);
-mineSet(s,lampPos,timber,steel,rock);
-Ink clothes=ink(0x555555,Fin::cloth);
-Ink skin=ink(0xe0c0a0,Fin::skin);
-Ink helmet=ink(0x333333,Fin::metal);
-int N=33;
-for(int i=0;i<N;i++){
-float x=-2.f+(i%7)*0.6f+0.1f*randf(0);
-float z=-4.f-(i/7)*0.5f+0.1f*randf(0);
-human(s,{x,0.f,z},1.7f,clothes,skin,helmet,0.f,t,6,true,0);
+void build(Scene &s, float t) {
+  Ink vest = ink(0xd9832a, Fin::cloth), skin = ink(0xc98f68, Fin::skin);
+  Ink helm = ink(0xf0c24e, Fin::lamp), timber = ink(0x6b4a2f, Fin::rock);
+  Ink steel = ink(0x6b7785, Fin::metal), rock = ink(0x4a3c30, Fin::rock);
+  mineSet(s, {-3.2f, 0.2f, -2}, timber, steel, rock);
+  for (int i = 0; i < 12; i++) {
+    float x = -3.f + (i % 5) * 1.3f;
+    float z = -1.f - (i / 5) * 0.9f;
+    human(s, {x, 0, z}, 1.7f, vest, skin, helm, 0.f, t, 4, true, i);
+  }
 }
+void configure(FilmShader &sh) {
+  sh.fogColor = rgb(0x140f0c);
+  sh.skyTop = rgb(0x2a1f18);
+  sh.skyLow = rgb(0x4a3526);
 }
-void configure(FilmShader &sh){sh.fogColor=rgb(0x140f0c);sh.skyTop=rgb(0x2a1f18);sh.skyLow=rgb(0x4a3526);}
