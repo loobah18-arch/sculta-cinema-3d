@@ -47,13 +47,13 @@ Available API (from renderlib.hpp):
 - mineSet(Scene &s, V lampPos, Ink timber, Ink steel, Ink rock) builds a receding timber mine tunnel with rails, sleepers, rubble and a lamp. Use it for underground scenes.
 - ground(Scene &s, V center, V size, Ink), rockpile(Scene &s, V center, float spread, Ink, int seed), lampPost(Scene &s, V pos, Ink pole, Ink glow).
 - Scene s: s.box(V,V,Ink), s.ball(V,V,Ink), s.rod(V,V,float,Ink), s.tube(V,V,float,float,Ink), s.oval(V,V,V,V,Ink), s.beam(V,V,float,float,Ink), s.quad(V,V,V,V,Ink).
-- FilmShader sh: sh.fogColor, sh.skyTop, sh.skyLow (V via rgb()).
+- FilmShader sh: sh.fogColor, sh.skyTop, sh.skyLow (V via rgb()), sh.cameraPreset (int 0..7). Pick the camera that fits the beat: 0 front group,1 low hero,2 high overview,3 from left,4 from right,5 dolly close,6 slow orbit,7 wide establishing. Set sh.cameraPreset=<number> in configure(). Different beats should use different presets for cinematic variety.
 - Helpers: rgb(0xRRGGBB), unit(V), randf(int) returns a float in -1..1, mix, sat, pi.
 - CRITICAL crowd positioning: randf returns -1..1. To spread N people across the stage use a grid, e.g. for(int i=0;i<N;i++){ float x=-3.f+(i%7)*1.f; float z=-1.f-(i/7)*0.8f; human(s,{x,0,z},1.7f,...); }. NEVER multiply randf by 0.001 or divide by 1000 — that stacks everyone at one spot. Use the grid, with a tiny randf jitter of +/-0.1f at most.
 A fixed stage (floor/walls/ladder) already exists — do NOT rebuild it. ADD only the subject: people and props described by the narration. Use human() for people (NOT boxes). For "33 men trapped" place 33 humans with pose 4/6. For "man enters shaft" place 1 human with pose 1 near the ladder. Use mineSet() for underground scenes.
 Produce EXACTLY two functions:
 void build(Scene &s, float t) { ... }
-void configure(FilmShader &sh) { sh.fogColor=rgb(0x140f0c); sh.skyTop=rgb(0x2a1f18); sh.skyLow=rgb(0x4a3526); }
+void configure(FilmShader &sh) { sh.fogColor=rgb(0x140f0c); sh.skyTop=rgb(0x2a1f18); sh.skyLow=rgb(0x4a3526); sh.cameraPreset=0; }
 Rules: first line "#pragma once". ONLY the API above. No includes/structs/classes/lambdas. Float literals (1.f). Use a loop with randf() for crowds. Return JSON: {"code":"<full scene.hpp source>"}.`;
 
 export async function generateCppScene({ line, note, seed = 0 }, apiKey, workDir) {

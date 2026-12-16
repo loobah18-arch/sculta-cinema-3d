@@ -31,14 +31,13 @@ int main(int argc, char **argv) {
     Scene s;
     buildStage(s);
     build(s, t);
-    Camera cam;
-    cam.look({0, 1.85f, 7.5f}, {0, 1.45f, -2}, 48);
+    FilmShader shader;
+    configure(shader);
+    Camera cam = pickCamera(shader.cameraPreset, t);
     Sun sun;
     sun.dir = unit(V(-0.4f, 1, 0.6f));
     sun.target = {0, 1, -2};
     sun.extent = 26;
-    FilmShader shader;
-    configure(shader);
     Frame out = develop(s, cam, sun, w, h, 2, shader);
     finish(out, start + f);
     out.output();

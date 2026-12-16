@@ -121,6 +121,7 @@ inline void lampPost(Scene &s, V p, Ink pole, Ink glow) {
 // ---- High-quality PBR-ish shader ----
 struct FilmShader {
   V fogColor = rgb(0x0a0f16), skyTop = rgb(0x243247), skyLow = rgb(0x6b5a46);
+  int cameraPreset = 0; // 0 front,1 low,2 high,3 left,4 right,5 dolly,6 orbit,7 wide
   V sky(V ray) const {
     float k = sat(ray.y * 0.5f + 0.5f);
     V c = mix(skyLow, skyTop, k);
@@ -152,6 +153,27 @@ struct FilmShader {
     return mix(light, fogColor, f);
   }
 };
+
+// ---- Safe cinematic cameras. The AI only picks a preset; framing stays valid. ----
+inline Camera pickCamera(int preset, float t) {
+  Camera c;
+  float push = 1.f - 0.10f * t;              // dolly-in over the beat
+  switch (preset) {
+    case 1: c.look({0.3f, 0.85f, 4.0f * push}, {0, 1.6f, -1.5f}, 42); break;   // low hero, close
+    case 2: c.look({0, 6.5f, 5.0f * push}, {0, 0.8f, -2.5f}, 52); break;       // steep high overview
+    case 3: c.look({-5.5f, 1.9f, 4.5f * push}, {0, 1.4f, -2}, 46); break;      // strong left
+    case 4: c.look({5.5f, 1.9f, 4.5f * push}, {0, 1.4f, -2}, 46); break;       // strong right
+    case 5: c.look({0.6f, 1.7f, 3.2f * push}, {0, 1.5f, -1.2f}, 38); break;    // tight medium-close
+    case 6: {                                                                   // wide orbit sweep
+      float a = (t - 0.5f) * 1.6f;
+      c.look({sinf(a) * 7.5f, 2.4f, cosf(a) * 7.5f}, {0, 1.3f, -2}, 52);
+      break;
+    }
+    case 7: c.look({0, 3.2f, 12.0f * push}, {0, 1.2f, -4}, 58); break;         // very wide establishing
+    default: c.look({0, 1.85f, 7.5f * push}, {0, 1.45f, -2}, 48);              // front
+  }
+  return c;
+}
 
 // ---- Film finish: bloom + grain + vignette + grade ----
 inline void finish(Frame &f, int frame) {
