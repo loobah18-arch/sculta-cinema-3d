@@ -1,6 +1,8 @@
 name: Render Sculta 3D Documentary & Short
 
 on:
+  push:
+    branches: [feat/webgl-cinema-engine]
   workflow_dispatch:
     inputs:
       mode:
@@ -57,7 +59,7 @@ jobs:
       - env:
           MODE: ${{ github.event.inputs.mode || 'long_and_short' }}
           TOPIC: ${{ github.event.inputs.topic || 'auto' }}
-          TEST_BEATS: ${{ github.event.inputs.test_beats || '0' }}
+          TEST_BEATS: ${{ github.event_name == 'push' && '8' || (github.event.inputs.test_beats || '0') }}
           WORLD: ${{ github.event.inputs.world || 'auto' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node src/render.mjs --prepare-only
