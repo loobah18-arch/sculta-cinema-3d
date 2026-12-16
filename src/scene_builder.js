@@ -53,8 +53,8 @@ function humanFigure(g, x, z, hue, action) {
 }
 
 function placeCrowd(g, a) {
-  const n = Math.max(0, Math.min(40, a.count || 0));
-  const hues = ['#b91c1c', '#1d4ed8', '#b45309', '#334155', '#166534'];
+  const n = Math.max(0, Math.min(14, a.count || 0));
+  const hues = ['#4a4f57', '#6b6257', '#3f4b57', '#7a6a4f', '#4a5a52'];
   for (let i = 0; i < n; i++) {
     const cols = Math.min(7, Math.ceil(Math.sqrt(n * 1.6)));
     const x = (a.pos?.[0] || 0) + (i % cols - (cols - 1) / 2) * 0.62;
