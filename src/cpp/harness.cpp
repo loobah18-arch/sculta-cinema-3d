@@ -25,6 +25,7 @@ int main(int argc, char **argv) {
   if (argc < 6) return 2;
   int w = atoi(argv[1]), h = atoi(argv[2]);
   int start = atoi(argv[3]), count = atoi(argv[4]), total = atoi(argv[5]);
+  int beat = argc > 6 ? atoi(argv[6]) : 0;
   if (w < 16 || h < 16 || count < 1 || total < 1) return 2;
   for (int f = 0; f < count; f++) {
     float t = (start + f) / (float)total;
@@ -33,7 +34,10 @@ int main(int argc, char **argv) {
     build(s, t);
     FilmShader shader;
     configure(shader);
-    Camera cam = pickCamera(shader.cameraPreset, t);
+    // If the AI left the camera at default, guarantee variety across beats.
+    int preset = shader.cameraPreset;
+    if (preset == 0) preset = 1 + (beat % 7);
+    Camera cam = pickCamera(preset, t);
     Sun sun;
     sun.dir = unit(V(-0.4f, 1, 0.6f));
     sun.target = {0, 1, -2};

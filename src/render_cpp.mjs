@@ -89,7 +89,7 @@ if (flag('render')) {
   for (let i = 0; i < prep.shots.length; i++) {
     const s = prep.shots[i];
     const total = Math.max(1, Math.round(s.dur * prep.fps));
-    const { stdout } = await run(path.resolve(ROOT, s.bin), [String(prep.width), String(prep.height), '0', String(total), String(total)], { maxBuffer: 512 * 1024 * 1024, timeout: 600000, encoding: 'buffer' });
+    const { stdout } = await run(path.resolve(ROOT, s.bin), [String(prep.width), String(prep.height), '0', String(total), String(total), String(i)], { maxBuffer: 512 * 1024 * 1024, timeout: 600000, encoding: 'buffer' });
     if (!ff.stdin.write(stdout)) await new Promise((r) => ff.stdin.once('drain', r));
     console.log(`[cpp-render] beat ${i + 1}/${prep.shots.length} done`);
   }
