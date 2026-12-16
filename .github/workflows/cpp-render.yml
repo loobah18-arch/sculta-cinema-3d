@@ -1,6 +1,8 @@
 name: Render C++ Story Scenes (AI-written)
 
 on:
+  push:
+    branches: [feat/cpp-styles-engine]
   workflow_dispatch:
     inputs:
       test_beats:
