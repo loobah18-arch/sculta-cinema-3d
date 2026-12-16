@@ -136,13 +136,13 @@ export function buildScene(scene, recipe) {
   for (const s of (recipe.shapes || [])) {
     // Cap sizes and keep every backdrop shape behind the actors (z <= -3) so
     // a giant cylinder/plane can never swallow the camera.
-    const cap = (s.type === 'sphere' || s.type === 'cone') ? 1.6 : (s.type === 'cylinder' ? 1.8 : 5);
+    const cap = (s.type === 'sphere' || s.type === 'cone') ? 0.9 : (s.type === 'cylinder' ? 1.2 : 4);
     const z = (s.size || [1, 1, 1]).map((n) => Math.min(cap, Math.abs(Number(n) || 1)));
     const capped = { ...s, size: z };
     const p = Array.isArray(s.pos) ? [...s.pos] : [0, 0, -5];
     // Keep every shape well behind the actors (z <= -4.5) so close cameras
     // never end up inside a backdrop.
-    p[2] = Math.min(-4.5, Number(p[2]) || -5);
+    p[2] = Math.min(-7, Number(p[2]) || -7);
     const m = new THREE.Mesh(geometryFor(capped), mat(capped));
     m.position.set(p[0], p[1], p[2]);
     m.rotation.set(...(s.rot || [0, 0, 0]));
