@@ -26,7 +26,10 @@ inline void human(Scene &s, V base, float h, Ink clothes, Ink skin, Ink helm,
   Ink pants = ink(0x2a3240 + (variant % 3) * 0x060608, Fin::cloth);
   float sway = (pose == 1) ? sinf(t * 6.f + variant) * 0.35f : 0.f;
   float arm = (pose == 2) ? -0.9f + sinf(t * 8.f) * 0.18f : (pose == 3 ? -0.7f : 0.05f);
-  float sit = (pose == 4) ? 0.45f : 0.f;
+  // pose 5 = one arm raised (cheer/talk), 6 = hands together (worry/prayer)
+  if (pose == 5) arm = 0.9f + sinf(t * 5.f + variant) * 0.25f;
+  if (pose == 6) arm = 0.55f;
+  float sit = (pose == 4 || pose == 6) ? 0.45f : 0.f;
   float sy = 1.f - sit * 0.2f;
 
   // legs with tapered thighs/calves
@@ -78,6 +81,26 @@ inline void human(Scene &s, V base, float h, Ink clothes, Ink skin, Ink helm,
 
 // ---- Environment helpers ----
 inline void ground(Scene &s, V center, V size, Ink c) { s.box(center, size, c); }
+inline void rockpile(Scene &s, V center, float spread, Ink c, int seed); // forward decl
+// A receding mine tunnel: timber supports getting smaller into darkness, rails, rubble.
+inline void mineSet(Scene &s, V lightPos, Ink timber, Ink steel, Ink rock) {
+  for (int i = 0; i < 7; i++) {
+    float z = -1.5f - i * 1.15f;
+    float span = 3.2f - i * 0.22f;
+    float hgt = 4.2f - i * 0.28f;
+    s.box({-span, hgt * 0.5f, z}, {0.16f, hgt, 0.16f}, timber);   // left post
+    s.box({span, hgt * 0.5f, z}, {0.16f, hgt, 0.16f}, timber);    // right post
+    s.box({0, hgt, z}, {span * 2.f, 0.18f, 0.16f}, timber);       // cross beam
+  }
+  s.rod({-0.7f, 0.05f, 0}, {-0.7f, 0.05f, -9}, 0.05f, steel, 8); // rails
+  s.rod({0.7f, 0.05f, 0}, {0.7f, 0.05f, -9}, 0.05f, steel, 8);
+  for (int i = 0; i < 10; i++) s.box({0, 0.02f, -i * 0.9f}, {1.9f, 0.04f, 0.12f}, timber); // sleepers
+  rockpile(s, {2.2f, 0, -4.5f}, 1.8f, rock, 3);
+  rockpile(s, {-2.4f, 0, -6}, 1.4f, rock, 9);
+  // warm light pool on the floor
+  s.ball(lightPos, V(0.3f, 0.3f, 0.3f), ink(0xffd9a0, Fin::lamp), 10, 7);
+  s.rod(lightPos, lightPos + V(0, 3.f, 0), 0.05f, ink(0x4a3a2a, Fin::metal), 8);
+}
 inline void rockpile(Scene &s, V center, float spread, Ink c, int seed = 0) {
   for (int i = 0; i < 9; i++) {
     float a = (i * 2.399f + seed), r = spread * (0.3f + 0.7f * randf(i + seed));

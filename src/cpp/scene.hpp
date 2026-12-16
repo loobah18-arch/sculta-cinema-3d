@@ -1,17 +1,18 @@
 #pragma once
-// Subject only — stage (floor/walls/ladder) and camera are fixed by the harness.
-void build(Scene &s, float t) {
-  Ink vest = ink(0xe08b2c, Fin::cloth), shirt = ink(0x2a5d8f, Fin::cloth);
-  Ink skin = ink(0xc98f68, Fin::skin), helm = ink(0xf2c14e, Fin::lamp);
-  rockpile(s, {2.5f, 0, -4}, 1.6f, ink(0x4a3c30, Fin::rock), 7);
-  for (int i = 0; i < 33; i++) {
-    float x = (i % 9 - 4) * 0.78f;
-    float z = -0.8f - (i / 9) * 0.85f;
-    human(s, {x, 0, z}, 1.68f + randf(i) * 0.12f, (i % 2 ? vest : shirt), skin, helm, 0.f, t, 4, true, i);
-  }
+void build(Scene &s,float t){
+V lampPos={0.f,2.f,-3.f};
+Ink timber=ink(0x8b5a2b,Fin::rock);
+Ink steel=ink(0x777777,Fin::metal);
+Ink rock=ink(0x555555,Fin::rock);
+mineSet(s,lampPos,timber,steel,rock);
+Ink clothes=ink(0x555555,Fin::cloth);
+Ink skin=ink(0xe0c0a0,Fin::skin);
+Ink helmet=ink(0x333333,Fin::metal);
+int N=33;
+for(int i=0;i<N;i++){
+float x=-2.f+(i%7)*0.6f+0.1f*randf(0);
+float z=-4.f-(i/7)*0.5f+0.1f*randf(0);
+human(s,{x,0.f,z},1.7f,clothes,skin,helmet,0.f,t,6,true,0);
 }
-void configure(FilmShader &sh) {
-  sh.fogColor = rgb(0x140f0c);
-  sh.skyTop = rgb(0x2a1f18);
-  sh.skyLow = rgb(0x4a3526);
 }
+void configure(FilmShader &sh){sh.fogColor=rgb(0x140f0c);sh.skyTop=rgb(0x2a1f18);sh.skyLow=rgb(0x4a3526);}

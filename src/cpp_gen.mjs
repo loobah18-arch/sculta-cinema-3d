@@ -40,16 +40,21 @@ function extractCode(raw) {
   return typeof code === 'string' ? code : '';
 }
 
-const API_GUIDE = `You write C++ scene.hpp files for a C++20 CPU 3D renderer. The camera is FIXED at (0,2.6,8) looking at (0,1.4,-2), so build your scene inside a stage with x in -4..4, y in 0..5, z in -6..0. Anything outside will not be seen.
-Available API (from studio.h):
-- V{x,y,z}, Ink(0xRRGGBB). Helpers: rgb(0xRRGGBB), unit(V), mix(float,float,float), sat(float), pi.
-- Scene s: s.box(V center, V size, Ink), s.ball(V center, V radiusVec, Ink), s.rod(V a,V b,float radius,Ink,int sides=8), s.quad(V a,V b,V c,V d,Ink), s.beam(V a,V b,float w,float h,Ink).
-- DefaultShader sh: sh.fogColor, sh.skyTop, sh.skyLow (all V via rgb()).
-A fixed stage ALREADY exists: floor, three walls and a ladder. Do NOT add walls or floor. Only ADD the subject/people/props described by the narration inside the stage (x -3..3, y 0..4, z -5..-1). For people use box bodies with ball heads. For a specified count, place that many figures.
-Produce EXACTLY these two functions and nothing else:
-void build(Scene &s, float t) { ...add only the subject... }
-void configure(DefaultShader &sh) { sh.fogColor=rgb(0x101820); sh.skyTop=rgb(0x2b3d52); sh.skyLow=rgb(0x6b5a46); }
-Rules: first line "#pragma once". Use ONLY the API above. No includes, no iostream, no structs, no classes, no lambdas. Float literals like 1.f. Make the scene clearly show the narration (e.g. 33 people for "33 men trapped", a person for "man enters shaft") within the stage. Return JSON: {"code":"<the full scene.hpp source>"}.`;
+const API_GUIDE = `You write C++ scene.hpp for our high-quality CPU human renderer. Camera is FIXED at (0,1.85,7.5) looking at (0,1.45,-2). Build inside stage x -4..4, y 0..5, z -7..0.
+Available API (from renderlib.hpp):
+- V{x,y,z}. Ink via ink(0xRRGGBB, finish) where finish = Fin::matte|cloth|skin|metal|glass|lamp|rock.
+- humAN: human(Scene &s, V feet, float height, Ink clothes, Ink skin, Ink helmet, float yaw, float t, int pose, bool helmet, int variant). pose 0 idle,1 walk,2 wave,3 work,4 seated,5 cheering,6 worried. Faces point toward +z (camera) at yaw 0. Vary yaw slightly per person for natural grouping.
+- mineSet(Scene &s, V lampPos, Ink timber, Ink steel, Ink rock) builds a receding timber mine tunnel with rails, sleepers, rubble and a lamp. Use it for underground scenes.
+- ground(Scene &s, V center, V size, Ink), rockpile(Scene &s, V center, float spread, Ink, int seed), lampPost(Scene &s, V pos, Ink pole, Ink glow).
+- Scene s: s.box(V,V,Ink), s.ball(V,V,Ink), s.rod(V,V,float,Ink), s.tube(V,V,float,float,Ink), s.oval(V,V,V,V,Ink), s.beam(V,V,float,float,Ink), s.quad(V,V,V,V,Ink).
+- FilmShader sh: sh.fogColor, sh.skyTop, sh.skyLow (V via rgb()).
+- Helpers: rgb(0xRRGGBB), unit(V), randf(int) returns a float in -1..1, mix, sat, pi.
+- CRITICAL crowd positioning: randf returns -1..1. To spread N people across the stage use a grid, e.g. for(int i=0;i<N;i++){ float x=-3.f+(i%7)*1.f; float z=-1.f-(i/7)*0.8f; human(s,{x,0,z},1.7f,...); }. NEVER multiply randf by 0.001 or divide by 1000 — that stacks everyone at one spot. Use the grid, with a tiny randf jitter of +/-0.1f at most.
+A fixed stage (floor/walls/ladder) already exists — do NOT rebuild it. ADD only the subject: people and props described by the narration. Use human() for people (NOT boxes). For "33 men trapped" place 33 humans with pose 4/6. For "man enters shaft" place 1 human with pose 1 near the ladder. Use mineSet() for underground scenes.
+Produce EXACTLY two functions:
+void build(Scene &s, float t) { ... }
+void configure(FilmShader &sh) { sh.fogColor=rgb(0x140f0c); sh.skyTop=rgb(0x2a1f18); sh.skyLow=rgb(0x4a3526); }
+Rules: first line "#pragma once". ONLY the API above. No includes/structs/classes/lambdas. Float literals (1.f). Use a loop with randf() for crowds. Return JSON: {"code":"<full scene.hpp source>"}.`;
 
 export async function generateCppScene({ line, note, seed = 0 }, apiKey, workDir) {
   if (!apiKey) return null;
