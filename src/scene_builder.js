@@ -84,8 +84,15 @@ export function buildScene(scene, recipe) {
   scene.fog = new THREE.FogExp2(recipe.fog || '#0a0f16', 0.042);
 
   for (const s of (recipe.shapes || [])) {
-    const m = new THREE.Mesh(geometryFor(s), mat(s));
-    m.position.set(...(s.pos || [0, 0, 0]));
+    // Cap sizes and keep every backdrop shape behind the actors (z <= -3) so
+    // a giant cylinder/plane can never swallow the camera.
+    const z = (s.size || [1, 1, 1]).map((n) => Math.min(6, Math.abs(Number(n) || 1)));
+    const capped = { ...s, size: z };
+    const p = Array.isArray(s.pos) ? [...s.pos] : [0, 0, -4];
+    if (s.type === 'cylinder' && p[0] > -3 && p[0] < 3) p[0] = -3.2;
+    p[2] = Math.min(-3, Number(p[2]) || -4);
+    const m = new THREE.Mesh(geometryFor(capped), mat(capped));
+    m.position.set(p[0], p[1], p[2]);
     m.rotation.set(...(s.rot || [0, 0, 0]));
     m.castShadow = !s.glass; m.receiveShadow = true;
     g.add(m);
