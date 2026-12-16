@@ -1,0 +1,43 @@
+name: Render C++ Story Scenes (AI-written)
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_beats:
+        description: Render only first N beats (8 = 1-minute sample, 0 = all)
+        default: '8'
+        type: string
+      topic:
+        description: Case topic
+        default: 'auto'
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq ffmpeg || true
+          ffmpeg -version | head -1
+          c++ --version | head -1
+          pip install -q edge-tts
+          npm install
+      - env:
+          TOPIC: ${{ github.event.inputs.topic || 'auto' }}
+          TEST_BEATS: ${{ github.event.inputs.test_beats || '8' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node src/render_cpp.mjs --prepare-only
+      - env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node src/render_cpp.mjs --render
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpp-story-scenes
+          path: out/
