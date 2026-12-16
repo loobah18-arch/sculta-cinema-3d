@@ -11,6 +11,15 @@ const ACTION_MODE = {
   wave: 'wave', cheer: 'cheer', work: 'point', drill: 'point', point: 'point',
   listen: 'listen', sneak: 'sneak', knock: 'knock', pray: 'sit',
 };
+// Roles whose default model hides the face (helmets/masks) are remapped to an
+// open-face model so foreground close-ups show real expressions.
+const FACE_VISIBLE = {
+  construction_male: 'business_male',
+  construction_female: 'business_female',
+  security_male: 'police_male',
+  security_female: 'police_female',
+};
+
 const FACE_BY_WORD = [
   [/\b(terrified|afraid|fear|panic|scared|frightened)\b/i, 'shock'],
   [/\b(angry|furious|rage|frustrated)\b/i, 'angry'],
@@ -60,7 +69,8 @@ export async function createHumanStage({ scene, avatars, anims, baseUrl = '/work
       const face = faceFor(line);
       for (const av of pool.values()) av.group.visible = false;
       specs.forEach((s, i) => {
-        const av = pool.get(s.avatar) || pool.values().next().value;
+        const role = FACE_VISIBLE[s.avatar] || s.avatar;
+        const av = pool.get(role) || pool.values().next().value;
         if (!av) return;
         av.group.visible = true;
         const p = Array.isArray(s.pos) ? s.pos : [i === 0 ? -1.4 : 1.4, -1];
