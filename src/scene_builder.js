@@ -105,7 +105,7 @@ function buildEnvironment(g, recipe) {
       sleeper.position.set(0, 0.02, -i * 0.9); g.add(sleeper);
     }
     const back = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), wall);
-    back.position.set(0, 3, -18); g.add(back);
+    back.position.set(0, 3, -11); g.add(back);
     const lamp = new THREE.PointLight('#ffcf8f', 30, 14);
     lamp.position.set(-3, 3, -3); g.add(lamp); lights.push(lamp);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8),
