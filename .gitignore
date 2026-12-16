@@ -2,3 +2,6 @@ __pycache__/
 node_modules/
 out/
 work/
+
+src/cpp/audio_bin
+src/cpp/*.bin
