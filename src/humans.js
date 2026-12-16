@@ -58,7 +58,7 @@ export async function createHumanStage({ scene, avatars, anims, baseUrl = '/work
   return {
     pool,
     update(t, shot, tRel, words = [], line = '') {
-      const specs = (Array.isArray(shot.actors) ? shot.actors : []).slice(0, 3);
+      const specs = Array.isArray(shot.actors) ? shot.actors.slice(0, 8) : [];
       let pulse = 0;
       for (const w of words) {
         if (tRel >= w.offset && tRel <= w.offset + Math.max(0.08, w.duration || 0.18)) {

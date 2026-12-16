@@ -386,13 +386,23 @@ function storyCamera(recipe, si, k, t) {
 
 let STORY_ACTORS = [];
 
+const REAL_ROLES = ['business_male', 'business_female', 'police_male', 'police_female', 'adult_female'];
 function storyActors(recipe) {
-  // Always feature up to 2 real rigged humans from the beat, even in crowd beats.
-  return (recipe.actors || []).filter((a) => a.count > 0).slice(0, 2).map((a, i) => ({
-    avatar: a.avatar || (i === 0 ? 'security_male' : 'business_female'),
-    pos: Array.isArray(a.pos) ? [a.pos[0], 0.4] : [i === 0 ? -1.2 : 1.2, 0.4],
-    action: a.action || 'idle',
-  }));
+  // Feature several real rigged humans (distinct open-face models) in a row,
+  // so crowd beats show more than one realistic person.
+  const out = [];
+  let k = 0;
+  for (const a of (recipe.actors || [])) {
+    const n = Math.min(REAL_ROLES.length, a.count || 0);
+    for (let i = 0; i < n && k < REAL_ROLES.length; i++, k++) {
+      out.push({
+        avatar: REAL_ROLES[k],
+        pos: [(i % 3 - 1) * 1.0, 0.4 - Math.floor(i / 3) * 0.9],
+        action: a.action || 'idle',
+      });
+    }
+  }
+  return out;
 }
 
 window.renderAt = (t) => {
@@ -412,11 +422,16 @@ window.renderAt = (t) => {
     const key = `${si}:${recipe.note || recipe.scene || ''}`;
     if (key !== LAST_RECIPE) {
       STORY_ACTORS = storyActors(recipe);
+      const featuredTotal = STORY_ACTORS.length;
       let featured = 0;
       const crowdRecipe = {
         ...recipe,
         actors: (recipe.actors || []).map((a) => {
-          if (featured < 2 && a.count > 0) { featured++; return { ...a, count: Math.max(0, a.count - 1) }; }
+          if (featured < featuredTotal && a.count > 0) {
+            const take = Math.min(a.count, featuredTotal - featured);
+            featured += take;
+            return { ...a, count: Math.max(0, a.count - take) };
+          }
           return a;
         }),
       };
