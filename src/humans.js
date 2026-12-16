@@ -14,10 +14,8 @@ const ACTION_MODE = {
 // Roles whose default model hides the face (helmets/masks) are remapped to an
 // open-face model so foreground close-ups show real expressions.
 const FACE_VISIBLE = {
-  construction_male: 'business_male',
-  construction_female: 'business_female',
-  security_male: 'police_male',
-  security_female: 'police_female',
+  // construction_male's model hides the face under a dark visor — swap it out.
+  construction_male: 'security_male',
 };
 
 const FACE_BY_WORD = [

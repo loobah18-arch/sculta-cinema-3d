@@ -386,7 +386,7 @@ function storyCamera(recipe, si, k, t) {
 
 let STORY_ACTORS = [];
 
-const REAL_ROLES = ['business_male', 'business_female', 'police_male', 'police_female', 'adult_female'];
+const REAL_ROLES = ['security_male', 'construction_female', 'police_male', 'police_female', 'adult_female'];
 function storyActors(recipe) {
   // Feature several real rigged humans (distinct open-face models) in a row,
   // so crowd beats show more than one realistic person.
