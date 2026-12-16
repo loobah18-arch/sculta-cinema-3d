@@ -160,7 +160,8 @@ export function buildScene(scene, recipe) {
     // panels behind the people — buildEnvironment draws a proper world instead.
     const size = (s.size || [1, 1, 1]).map((n) => Math.abs(Number(n) || 1));
     const big = Math.max(...size);
-    if (big > 2.2 || s.type === 'plane') continue;
+    // Skip glass/dust orbs and large planes — they read as floating junk.
+    if (big > 2.2 || s.type === 'plane' || s.type === 'sphere' || s.glass) continue;
     const capped = { ...s, size: size.map((n) => Math.min(1.4, n)) };
     const p = Array.isArray(s.pos) ? [...s.pos] : [0, 0, -5];
     p[2] = Math.min(-3.5, Number(p[2]) || -4);
