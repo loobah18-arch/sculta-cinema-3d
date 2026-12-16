@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pbr } from './props3d.js';
 import { createHumanStage } from './humans.js';
 import { buildScene, animateScene, cameraFor } from './scene_builder.js';
+import { computeCamera } from './cinema/camera.js';
 
 let W = 1280, H = 720, IS_WIDE = true;
 const wrapEl = document.getElementById('wrap');
@@ -354,16 +355,31 @@ function drawChromeAndCaptions(ctx, shot, tRel, dof = 0) {
   });
 }
 
-const ACTION_ANIM = {
-  walk: 'walk', enter: 'walk', talk: 'talk', work: 'work_table',
-  sit: 'sit_chair_idle', wave: 'wave', trapped: 'idle_breathe', idle: 'idle_breathe',
-};
+// Camera director: rotate through proven cinematic shot types per beat.
+const SHOT_TYPES = ['medium', 'close', 'two', 'wide', 'low', 'insert', 'orbit', 'dolly', 'over', 'pullback'];
+function storyCamera(recipe, si, k, t) {
+  const c = recipe?.camera || {};
+  if (Array.isArray(c.pos) && c.pos.length >= 3 && Number(c.fov)) {
+    // Recipe supplied an explicit camera — still use the director via a medium two-shot
+    // framed on the first actor so close-ups stay clean.
+  }
+  const type = SHOT_TYPES[si % SHOT_TYPES.length];
+  const actors = STORY_ACTORS.length
+    ? { hero: { x: STORY_ACTORS[0].pos[0], z: STORY_ACTORS[0].pos[1], y0: 0, h: 1.8, yaw: 0.2, headFrac: 0.88 },
+        partner: STORY_ACTORS[1] ? { x: STORY_ACTORS[1].pos[0], z: STORY_ACTORS[1].pos[1], y0: 0, h: 1.8, yaw: -0.2, headFrac: 0.88 } : undefined }
+    : {};
+  const d = computeCamera({ type, a: 'hero', b: 'partner', fov: c.fov || 44 }, actors, k, t, 'room');
+  return { p: d.pos, tar: d.target, fov: d.fov };
+}
+
+let STORY_ACTORS = [];
 
 function storyActors(recipe) {
-  return (recipe.actors || []).filter((a) => a.count > 0 && a.count <= 3).slice(0, 2).map((a) => ({
-    avatar: a.avatar || 'security_male',
-    pos: Array.isArray(a.pos) ? a.pos : [-1.2, -0.6],
-    action: ACTION_ANIM[a.action] || 'idle_breathe',
+  // Always feature up to 2 real rigged humans from the beat, even in crowd beats.
+  return (recipe.actors || []).filter((a) => a.count > 0).slice(0, 2).map((a, i) => ({
+    avatar: a.avatar || (i === 0 ? 'security_male' : 'business_female'),
+    pos: Array.isArray(a.pos) ? a.pos : [i === 0 ? -1.2 : 1.2, -0.6],
+    action: a.action || 'idle',
   }));
 }
 
@@ -383,23 +399,27 @@ window.renderAt = (t) => {
     const recipe = shot.recipe || {};
     const key = `${si}:${recipe.note || recipe.scene || ''}`;
     if (key !== LAST_RECIPE) {
-      const near = storyActors(recipe);
+      STORY_ACTORS = storyActors(recipe);
+      let featured = 0;
       const crowdRecipe = {
         ...recipe,
-        actors: (recipe.actors || []).map((a) => (near.some((n) => n.avatar === a.avatar && n.action === ACTION_ANIM[a.action]) ? { ...a, count: 0 } : a)),
+        actors: (recipe.actors || []).map((a) => {
+          if (featured < 2 && a.count > 0) { featured++; return { ...a, count: Math.max(0, a.count - 1) }; }
+          return a;
+        }),
       };
       buildScene(scene, crowdRecipe);
       LAST_RECIPE = key;
     }
     animateScene(t);
-    const c = cameraFor(recipe);
+    const c = storyCamera(recipe, si, k, t);
     camera.fov = c.fov;
     camera.position.set(...c.p);
     camera.lookAt(...c.tar);
     camera.updateProjectionMatrix();
 
-    ACTOR_SPECS = storyActors(recipe);
-    if (HUMANS) HUMANS.update(t, { actors: ACTOR_SPECS }, tRel, shot.words || []);
+    ACTOR_SPECS = STORY_ACTORS;
+    if (HUMANS) HUMANS.update(t, { actors: ACTOR_SPECS }, tRel, shot.words || [], shot.line || '');
 
     renderer.render(scene, camera);
     octx.drawImage(glCanvas, 0, 0);

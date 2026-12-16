@@ -12,6 +12,7 @@ import { fetchCasePhotos } from './fetch_photos.mjs';
 import { writeSuspenseMusic } from './music.mjs';
 import { generateSfxBank } from './sfx.mjs';
 import { muxFinal, muxLong } from './mux.mjs';
+import { writeDocWarmCube } from './cinema/lut.mjs';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -47,7 +48,7 @@ function fmtChapterTime(sec) {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
-async function buildPrep(c, { target, width, height, fps, gapSec, cardBonusSec, photos, sfxBank, customGlbUrl = '' }) {
+async function buildPrep(c, { target, width, height, fps, gapSec, cardBonusSec, photos, sfxBank, customGlbUrl = '', rocketbox = null }) {
   const audioDir = path.join(WORK, `audio_${target}`);
   const ttsIn = path.join(WORK, `tts_in_${target}.json`);
   fs.writeFileSync(ttsIn, JSON.stringify({
@@ -81,7 +82,7 @@ async function buildPrep(c, { target, width, height, fps, gapSec, cardBonusSec, 
   const duration = cursor + 1.2;
   const prep = {
     target, id: c.id, title: c.title, subtitle: c.subtitle, world: c.world, label: c.label,
-    pedestalProps: c.pedestalProps, customGlbUrl, shots, voiceEntries, sfxEntries, chapterMarks,
+    pedestalProps: c.pedestalProps, customGlbUrl, rocketbox, shots, voiceEntries, sfxEntries, chapterMarks,
     photos: target === 'short'
       ? Object.fromEntries(Object.entries(photos).filter(([k]) => ['hero_art', 'left_art', 'right_art'].includes(k)))
       : photos,
@@ -99,6 +100,7 @@ if (flag('prepare-only')) {
   const seed = Number(process.env.GITHUB_RUN_NUMBER || Date.now()) || 0;
   const sfxBank = generateSfxBank(path.join(WORK, 'sfx'));
   writeSuspenseMusic(path.join(WORK, 'music.wav'), 80);
+  writeDocWarmCube(path.join(WORK, 'cinema.cube'));
 
   if (mode === 'short_only') {
     const c = await resolveCase(topic, { worldOverride, seed });
@@ -205,6 +207,7 @@ if (flag('stitch')) {
   await muxFn({
     video: joined, voiceEntries: prep.voiceEntries, sfxEntries: prep.sfxEntries || [],
     musicWav: path.join(WORK, 'music.wav'), duration: prep.duration, outMp4: finalMp4,
+    lutFile: path.join(WORK, 'cinema.cube'),
   });
 
   if (fs.existsSync(path.join(WORK, 'photos', 'credits.md'))) {

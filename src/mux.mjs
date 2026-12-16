@@ -61,7 +61,7 @@ async function measureLoudnorm(wavPath) {
   return 'loudnorm=I=-14:TP=-1.0:LRA=11';
 }
 
-export async function muxFinal({ video, voiceEntries, sfxEntries = [], musicWav, duration, outMp4, outW = 1080, outH = 1920, outFps = 30, crf = 19 }) {
+export async function muxFinal({ video, voiceEntries, sfxEntries = [], musicWav, duration, outMp4, outW = 1080, outH = 1920, outFps = 30, crf = 19, lutFile = '' }) {
   const tmpDir = path.dirname(outMp4);
   const voiceWav = await mergeTracksBatched(voiceEntries.map((v) => ({ file: v.mp3, at: v.start, gain: 1.0 })), duration, tmpDir, 'v');
   const sfxWav = await mergeTracksBatched(sfxEntries.map((s) => ({ file: s.file, at: s.at, gain: s.gain ?? 0.28 })), duration, tmpDir, 's');
@@ -88,7 +88,7 @@ export async function muxFinal({ video, voiceEntries, sfxEntries = [], musicWav,
       '-y', '-v', 'error',
       '-i', video,
       '-i', tmpPremix,
-      '-filter_complex', `[0:v]fps=${outFps},scale=${outW}:${outH}:flags=lanczos,eq=contrast=1.05:saturation=1.06,vignette=PI/8,unsharp=5:5:0.40:5:5:0.0,format=yuv420p[vout];[1:a]${loudnorm},aresample=48000[aout]`,
+      '-filter_complex', `[0:v]fps=${outFps},scale=${outW}:${outH}:flags=lanczos,eq=contrast=1.05:saturation=1.06${lutFile ? `,lut3d=file='${lutFile}'` : ''},vignette=PI/8,unsharp=5:5:0.40:5:5:0.0,format=yuv420p[vout];[1:a]${loudnorm},aresample=48000[aout]`,
       '-map', '[vout]', '-map', '[aout]',
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf),
       '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
