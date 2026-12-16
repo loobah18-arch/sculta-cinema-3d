@@ -15,6 +15,10 @@ on:
         description: Case name ("auto" = 2010 San Jose Mine Rescue, or any police/SWAT/rescue topic)
         default: 'auto'
         type: string
+      test_beats:
+        description: Render only first N beats (0 = full, 8 = 1-minute sample)
+        default: '0'
+        type: string
       world:
         description: 3D diorama world override
         default: auto
@@ -43,13 +47,17 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           pip install -q edge-tts
           npm install
       - run: npm test
       - env:
           MODE: ${{ github.event.inputs.mode || 'long_and_short' }}
           TOPIC: ${{ github.event.inputs.topic || 'auto' }}
+          TEST_BEATS: ${{ github.event.inputs.test_beats || '0' }}
           WORLD: ${{ github.event.inputs.world || 'auto' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node src/render.mjs --prepare-only
@@ -69,9 +77,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           npm install
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - uses: actions/download-artifact@v4
         with: { name: sculta-prep, path: work/ }
       - run: node src/render.mjs --shard ${{ matrix.shard }}/12 --target long
@@ -93,9 +104,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           npm install
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - uses: actions/download-artifact@v4
         with: { name: sculta-prep, path: work/ }
       - run: node src/render.mjs --shard ${{ matrix.shard }}/3 --target short
@@ -113,7 +127,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           npm install
       - uses: actions/download-artifact@v4
         with: { name: sculta-prep, path: work/ }
@@ -132,7 +149,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo sed -i '/packages.microsoft.com/d' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || (sleep 15 && sudo apt-get install -y --no-install-recommends ffmpeg)
+          ffmpeg -version | head -1
           npm install
       - uses: actions/download-artifact@v4
         with: { name: sculta-prep, path: work/ }
