@@ -120,6 +120,28 @@ function buildEnvironment(g, recipe) {
         new THREE.MeshStandardMaterial({ color: '#c2a679', roughness: 0.9 }));
       tent.position.set((i - 1) * 3, 0.6, -6); g.add(tent);
     }
+  } else if (/museum|gallery|painting|art|portrait|frame/.test(note)) {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshStandardMaterial({ color: '#3a332a', roughness: 0.5, metalness: 0.1 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.5; g.add(floor);
+    for (let i = 0; i < 4; i++) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.9, 0.08),
+        new THREE.MeshStandardMaterial({ color: i % 2 ? '#b8903a' : '#8a6a2f', roughness: 0.3, metalness: 0.7 }));
+      frame.position.set(-4.5 + i * 3, 2.4, -7); g.add(frame);
+      const canvas = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.6),
+        new THREE.MeshStandardMaterial({ color: ['#6b4a3a', '#3a5a6b', '#5a5a3a', '#4a3a5a'][i], roughness: 0.9 }));
+      canvas.position.set(-4.5 + i * 3, 2.4, -6.94); g.add(canvas);
+    }
+    const spot = new THREE.SpotLight('#fff0d0', 30, 18, Math.PI / 5, 0.5, 1);
+    spot.position.set(0, 6, -3); spot.target.position.set(0, 2, -7); g.add(spot, spot.target); lights.push(spot);
+  } else {
+    // Generic interior: floor + wall with soft panels (any other topic).
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshStandardMaterial({ color: '#2f3339', roughness: 0.85 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.5; g.add(floor);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(24, 10),
+      new THREE.MeshStandardMaterial({ color: '#2a3138', roughness: 0.9 }));
+    wall.position.set(0, 3.5, -9); g.add(wall);
   }
 }
 
@@ -134,15 +156,14 @@ export function buildScene(scene, recipe) {
   scene.fog = new THREE.FogExp2(recipe.fog || '#0a0f16', 0.042);
 
   for (const s of (recipe.shapes || [])) {
-    // Cap sizes and keep every backdrop shape behind the actors (z <= -3) so
-    // a giant cylinder/plane can never swallow the camera.
-    const cap = (s.type === 'sphere' || s.type === 'cone') ? 0.9 : (s.type === 'cylinder' ? 1.2 : 4);
-    const z = (s.size || [1, 1, 1]).map((n) => Math.min(cap, Math.abs(Number(n) || 1)));
-    const capped = { ...s, size: z };
+    // Only keep small prop-like shapes. Large flat planes/boxes become ugly
+    // panels behind the people — buildEnvironment draws a proper world instead.
+    const size = (s.size || [1, 1, 1]).map((n) => Math.abs(Number(n) || 1));
+    const big = Math.max(...size);
+    if (big > 2.2 || s.type === 'plane') continue;
+    const capped = { ...s, size: size.map((n) => Math.min(1.4, n)) };
     const p = Array.isArray(s.pos) ? [...s.pos] : [0, 0, -5];
-    // Keep every shape well behind the actors (z <= -4.5) so close cameras
-    // never end up inside a backdrop.
-    p[2] = Math.min(-7, Number(p[2]) || -7);
+    p[2] = Math.min(-3.5, Number(p[2]) || -4);
     const m = new THREE.Mesh(geometryFor(capped), mat(capped));
     m.position.set(p[0], p[1], p[2]);
     m.rotation.set(...(s.rot || [0, 0, 0]));
