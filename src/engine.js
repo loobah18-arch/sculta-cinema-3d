@@ -368,6 +368,8 @@ function storyCamera(recipe, si, k, t) {
     ? { hero: { x: STORY_ACTORS[0].pos[0], z: STORY_ACTORS[0].pos[1], y0: 0, h: 1.8, yaw: 0.2, headFrac: 0.88 },
         partner: STORY_ACTORS[1] ? { x: STORY_ACTORS[1].pos[0], z: STORY_ACTORS[1].pos[1], y0: 0, h: 1.8, yaw: -0.2, headFrac: 0.88 } : undefined }
     : {};
+  // Ensure there is at least a hero so computeCamera never aims at empty space.
+  if (!actors.hero) actors.hero = { x: 0, z: 0.4, y0: 0, h: 1.8, yaw: 0, headFrac: 0.88 };
   const d = computeCamera({ type, a: 'hero', b: 'partner', fov: c.fov || 44 }, actors, k, t, 'room');
   return { p: d.pos, tar: d.target, fov: d.fov };
 }
@@ -378,7 +380,7 @@ function storyActors(recipe) {
   // Always feature up to 2 real rigged humans from the beat, even in crowd beats.
   return (recipe.actors || []).filter((a) => a.count > 0).slice(0, 2).map((a, i) => ({
     avatar: a.avatar || (i === 0 ? 'security_male' : 'business_female'),
-    pos: Array.isArray(a.pos) ? a.pos : [i === 0 ? -1.2 : 1.2, -0.6],
+    pos: Array.isArray(a.pos) ? [a.pos[0], 0.4] : [i === 0 ? -1.2 : 1.2, 0.4],
     action: a.action || 'idle',
   }));
 }

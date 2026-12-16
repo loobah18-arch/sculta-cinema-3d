@@ -58,7 +58,7 @@ function placeCrowd(g, a) {
   for (let i = 0; i < n; i++) {
     const cols = Math.min(7, Math.ceil(Math.sqrt(n * 1.6)));
     const x = (a.pos?.[0] || 0) + (i % cols - (cols - 1) / 2) * 0.62;
-    const z = (a.pos?.[1] || -1) - Math.floor(i / cols) * 0.68;
+    const z = Math.min(-1.4, (a.pos?.[1] || -1)) - Math.floor(i / cols) * 0.68;
     humanFigure(g, x, z, hues[i % hues.length], a.action);
   }
 }
@@ -86,11 +86,13 @@ export function buildScene(scene, recipe) {
   for (const s of (recipe.shapes || [])) {
     // Cap sizes and keep every backdrop shape behind the actors (z <= -3) so
     // a giant cylinder/plane can never swallow the camera.
-    const z = (s.size || [1, 1, 1]).map((n) => Math.min(6, Math.abs(Number(n) || 1)));
+    const cap = (s.type === 'sphere' || s.type === 'cone') ? 1.6 : (s.type === 'cylinder' ? 1.8 : 5);
+    const z = (s.size || [1, 1, 1]).map((n) => Math.min(cap, Math.abs(Number(n) || 1)));
     const capped = { ...s, size: z };
-    const p = Array.isArray(s.pos) ? [...s.pos] : [0, 0, -4];
-    if (s.type === 'cylinder' && p[0] > -3 && p[0] < 3) p[0] = -3.2;
-    p[2] = Math.min(-3, Number(p[2]) || -4);
+    const p = Array.isArray(s.pos) ? [...s.pos] : [0, 0, -5];
+    // Keep every shape well behind the actors (z <= -4.5) so close cameras
+    // never end up inside a backdrop.
+    p[2] = Math.min(-4.5, Number(p[2]) || -5);
     const m = new THREE.Mesh(geometryFor(capped), mat(capped));
     m.position.set(p[0], p[1], p[2]);
     m.rotation.set(...(s.rot || [0, 0, 0]));
