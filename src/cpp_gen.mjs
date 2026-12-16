@@ -42,7 +42,7 @@ function extractCode(raw) {
 
 const API_GUIDE = `You write C++ scene.hpp for our high-quality CPU human renderer. Camera is FIXED at (0,1.85,7.5) looking at (0,1.45,-2). Build inside stage x -4..4, y 0..5, z -7..0.
 Available API (from renderlib.hpp):
-- V{x,y,z}. Ink via ink(0xRRGGBB, finish) where finish = Fin::matte|cloth|skin|metal|glass|lamp|rock.
+- V{x,y,z}. Ink via ink(0xRRGGBB, finish) where finish = Fin::matte|cloth|skin|metal|glass|lamp|rock. CRITICAL: clothes MUST use Fin::cloth, skin MUST use Fin::skin, helmets Fin::metal, rock/timber Fin::rock. NEVER use Fin::lamp for people's clothing — it makes them glow blue/white. Only lamps and reflective strips use Fin::lamp.
 - humAN: human(Scene &s, V feet, float height, Ink clothes, Ink skin, Ink helmet, float yaw, float t, int pose, bool helmet, int variant). pose 0 idle,1 walk,2 wave,3 work,4 seated,5 cheering,6 worried. Faces point toward +z (camera) at yaw 0. Vary yaw slightly per person for natural grouping.
 - mineSet(Scene &s, V lampPos, Ink timber, Ink steel, Ink rock) builds a receding timber mine tunnel with rails, sleepers, rubble and a lamp. Use it for underground scenes.
 - ground(Scene &s, V center, V size, Ink), rockpile(Scene &s, V center, float spread, Ink, int seed), lampPost(Scene &s, V pos, Ink pole, Ink glow).

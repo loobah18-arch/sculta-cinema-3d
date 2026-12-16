@@ -97,9 +97,14 @@ inline void mineSet(Scene &s, V lightPos, Ink timber, Ink steel, Ink rock) {
   for (int i = 0; i < 10; i++) s.box({0, 0.02f, -i * 0.9f}, {1.9f, 0.04f, 0.12f}, timber); // sleepers
   rockpile(s, {2.2f, 0, -4.5f}, 1.8f, rock, 3);
   rockpile(s, {-2.4f, 0, -6}, 1.4f, rock, 9);
-  // warm light pool on the floor
-  s.ball(lightPos, V(0.3f, 0.3f, 0.3f), ink(0xffd9a0, Fin::lamp), 10, 7);
-  s.rod(lightPos, lightPos + V(0, 3.f, 0), 0.05f, ink(0x4a3a2a, Fin::metal), 8);
+  // warm work lamp on a tripod at the side, not floating in the crowd.
+  V lp = lightPos;
+  if (lp.y < 0.8f) lp.y = 0.8f;
+  s.rod({lp.x, 0.f, lp.z}, lp, 0.05f, ink(0x4a3a2a, Fin::metal), 8);
+  s.ball(lp, V(0.16f, 0.16f, 0.16f), ink(0xffd9a0, Fin::lamp), 10, 7);
+  s.box(lp + V(0, 0.18f, 0), V(0.30f, 0.10f, 0.30f), ink(0x2b2b30, Fin::metal)); // shade
+  // halo disc so it reads as a lamp, not an orb head
+  s.rod(lp + V(0, 0.26f, 0), lp + V(0, 0.60f, 0), 0.02f, ink(0x6b6b73, Fin::metal), 6);
 }
 inline void rockpile(Scene &s, V center, float spread, Ink c, int seed = 0) {
   for (int i = 0; i < 9; i++) {
@@ -136,9 +141,11 @@ struct FilmShader {
     float diff = max(0.f, a.nd) * a.l;
     float fill = max(0.f, dot(n, fillDir)) * 0.28f;
     float rim = pow(max(0.f, dot(n, rimDir)), 3.f) * 0.35f;
-    float amb = 0.20f + 0.16f * max(0.f, n.y);
+    float amb = 0.30f + 0.18f * max(0.f, n.y);
+    // warm key from camera-left so faces (facing +z) are lit
+    float key = max(0.f, dot(n, unit(V(-0.35f, 0.35f, 1.f)))) * 0.55f;
     float fres = pow(1.f - max(0.f, dot(n, v)), 4.f) * 0.22f;
-    V light = base * (amb + diff * 0.9f + fill) + rgb(0xffe8c8) * spec + rgb(0x9fc4ff) * rim + rgb(0xffe8c8) * fres * diff;
+    V light = base * (amb + diff * 0.85f + fill + key) + rgb(0xffe8c8) * spec + rgb(0x9fc4ff) * rim + rgb(0xffe8c8) * fres * diff;
     if (fin == Fin::lamp) light += base * 0.55f;
     light *= mix(0.5f, 1.f, a.ao);
     float f = 1.f - expf(-a.d * 0.010f);
