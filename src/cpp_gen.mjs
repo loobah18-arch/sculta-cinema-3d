@@ -49,7 +49,7 @@ Available API (from renderlib.hpp):
   * refugeRoom(Scene &s, Ink wall, Ink floorC) — enclosed refuge with benches. For men sheltering / sharing food / waiting inside.
   * surfaceCamp(Scene &s, Ink tent, Ink groundC, Ink steel) — desert tents and signs. For families waiting / surface camp / Camp Esperanza.
   * drillRig(Scene &s, Ink steel, Ink rock, Ink lamp) — drilling derrick and pipe. For drilling / borehole / rescue rig.
-  Use DIFFERENT sets across beats so the video changes location with the story. Only one set per beat.
+  Use DIFFERENT sets across beats so the video changes location with the story. Only one set per beat. ALWAYS add at least 4-6 people (via human()) in EVERY beat — never leave a scene empty, even for abstract beats like "silence" or "days passed". Keep people inside the stage x -3..3, z -5..-1.
 - ground(Scene &s, V center, V size, Ink), rockpile(Scene &s, V center, float spread, Ink, int seed), lampPost(Scene &s, V pos, Ink pole, Ink glow).
 - Scene s: s.box(V,V,Ink), s.ball(V,V,Ink), s.rod(V,V,float,Ink), s.tube(V,V,float,float,Ink), s.oval(V,V,V,V,Ink), s.beam(V,V,float,float,Ink), s.quad(V,V,V,V,Ink).
 - FilmShader sh: sh.fogColor, sh.skyTop, sh.skyLow (V via rgb()), sh.cameraPreset (int 0..7). Pick the camera that fits the beat: 0 front group,1 low hero,2 high overview,3 from left,4 from right,5 dolly close,6 slow orbit,7 wide establishing. Set sh.cameraPreset=<number> in configure(). Different beats should use different presets for cinematic variety.

@@ -32,6 +32,13 @@ int main(int argc, char **argv) {
     Scene s;
     buildStage(s);
     build(s, t);
+    // Safety: never show an empty wall. If the beat added almost no geometry,
+    // place a small group of people so every shot has a subject.
+    if (s.tris.size() < 500) {
+      Ink c = ink(0xc4532b, Fin::cloth), sk = ink(0xc98f68, Fin::skin), hl = ink(0xf0c24e, Fin::lamp);
+      for (int k = 0; k < 6; k++)
+        human(s, { -2.5f + k, 0, -2 }, 1.7f, c, sk, hl, 0.f, t, 4, true, k);
+    }
     FilmShader shader;
     configure(shader);
     // If the AI left the camera at default, guarantee variety across beats.
