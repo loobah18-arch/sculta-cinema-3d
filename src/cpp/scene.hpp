@@ -1,18 +1,17 @@
 #pragma once
-
+// Subject only — stage (floor/walls/ladder) and camera are fixed by the harness.
 void build(Scene &s, float t) {
-    // Mine entrance
-    s.box(V{0.f,1.f,-2.f}, V{2.f,2.f,2.f}, rgb(0x8B4513));
-    // Dust particles floating in the air
-    s.ball(V{-1.f,0.2f,-3.f}, V{0.1f,0.1f,0.1f}, rgb(0xCCCCCC));
-    s.ball(V{0.5f,0.3f,-2.5f}, V{0.08f,0.08f,0.08f}, rgb(0xCCCCCC));
-    s.ball(V{1.2f,0.15f,-4.f}, V{0.07f,0.07f,0.07f}, rgb(0xCCCCCC));
-    s.ball(V{-0.8f,0.25f,-1.5f}, V{0.09f,0.09f,0.09f}, rgb(0xCCCCCC));
-    s.ball(V{0.f,0.2f,-3.5f}, V{0.06f,0.06f,0.06f}, rgb(0xCCCCCC));
+  Ink vest = ink(0xe08b2c, Fin::cloth), shirt = ink(0x2a5d8f, Fin::cloth);
+  Ink skin = ink(0xc98f68, Fin::skin), helm = ink(0xf2c14e, Fin::lamp);
+  rockpile(s, {2.5f, 0, -4}, 1.6f, ink(0x4a3c30, Fin::rock), 7);
+  for (int i = 0; i < 33; i++) {
+    float x = (i % 9 - 4) * 0.78f;
+    float z = -0.8f - (i / 9) * 0.85f;
+    human(s, {x, 0, z}, 1.7f, (i % 2 ? vest : shirt), skin, helm, -0.25f, t, 4, true);
+  }
 }
-
-void configure(DefaultShader &sh) {
-    sh.fogColor=rgb(0x101820);
-    sh.skyTop=rgb(0x2b3d52);
-    sh.skyLow=rgb(0x6b5a46);
+void configure(FilmShader &sh) {
+  sh.fogColor = rgb(0x140f0c);
+  sh.skyTop = rgb(0x2a1f18);
+  sh.skyLow = rgb(0x4a3526);
 }

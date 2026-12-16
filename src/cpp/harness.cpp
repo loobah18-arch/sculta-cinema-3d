@@ -1,42 +1,25 @@
-// Fixed harness around the vendored MIT renderer (studio.h).
-// The AI writes scene.hpp with ONLY build(Scene&,t) and configure(Shader&).
-// Camera and sun are FIXED here so generated scenes can never aim away or go dark.
-#include "studio.h"
+// Fixed harness around our high-quality human renderer (renderlib.hpp on studio.h).
+// AI writes scene.hpp with ONLY build(Scene&,t) and configure(FilmShader&).
+// Camera, sun, stage and film finish are fixed so output stays cinematic.
+#include "renderlib.hpp"
 #include <cstdio>
 #include <cstdlib>
 
-struct DefaultShader {
-  V fogColor = rgb(0x101820), skyTop = rgb(0x2b3d52), skyLow = rgb(0x6b5a46);
-  V sky(V ray) const {
-    float k = sat(ray.y * 0.5f + 0.5f);
-    return mix(skyLow, skyTop, k);
-  }
-  V surface(Pixel a, Raster &r) const {
-    V base = a.ink.color;
-    float diff = max(0.f, a.nd) * a.l;
-    V lit = base * (0.18f + 0.95f * diff) + rgb(0xffe6c0) * a.nd * a.l * 0.12f;
-    lit *= mix(0.55f, 1.f, a.ao);
-    float f = 1.f - expf(-a.d * 0.012f);
-    return mix(lit, fogColor, f);
-  }
-};
-
-#include "scene.hpp"
-
-// Fixed stage so generated scenes always have depth, floor, walls and a light.
 void buildStage(Scene &s) {
-  Ink floor(0x3a3630), wall(0x5a4a3c), rail(0xffd9a0, 1);
-  s.box({0, -0.5f, -3}, {12, 1.f, 12}, floor);
-  s.box({0, 4, -7}, {12, 8, 0.5f}, wall);
-  s.box({-6, 4, -2}, {0.5f, 8, 12}, wall);
-  s.box({6, 4, -2}, {0.5f, 8, 12}, wall);
-  s.rod({-4, 0.5f, -6.6f}, {-4, 5, -6.6f}, 0.04f, rail, 8);
-  s.rod({-3.4f, 0.5f, -6.6f}, {-3.4f, 5, -6.6f}, 0.04f, rail, 8);
-  for (int i = 0; i < 7; i++) {
-    float y = 0.8f + i * 0.6f;
-    s.rod({-4, y, -6.6f}, {-3.4f, y, -6.6f}, 0.03f, rail, 8);
+  Ink rock = ink(0x2e2620, Fin::rock), floor = ink(0x3a3128, Fin::rock), rail = ink(0xd9b25c, Fin::metal);
+  ground(s, {0, -0.5f, -3}, {14, 1.f, 14}, floor);
+  ground(s, {0, 4, -7}, {14, 8, 0.5f}, rock);
+  ground(s, {-7, 4, -2}, {0.5f, 8, 14}, rock);
+  ground(s, {7, 4, -2}, {0.5f, 8, 14}, rock);
+  s.rod({-4.5f, 0, -6.6f}, {-4.5f, 5.5f, -6.6f}, 0.045f, rail, 8);
+  s.rod({-3.8f, 0, -6.6f}, {-3.8f, 5.5f, -6.6f}, 0.045f, rail, 8);
+  for (int i = 0; i < 8; i++) {
+    float y = 0.6f + i * 0.6f;
+    s.rod({-4.5f, y, -6.6f}, {-3.8f, y, -6.6f}, 0.03f, rail, 8);
   }
 }
+
+#include "scene.hpp"
 
 int main(int argc, char **argv) {
   if (argc < 6) return 2;
@@ -46,17 +29,18 @@ int main(int argc, char **argv) {
   for (int f = 0; f < count; f++) {
     float t = (start + f) / (float)total;
     Scene s;
-    buildStage(s);      // fixed, well-composed room; AI only adds the subject
+    buildStage(s);
     build(s, t);
     Camera cam;
-    cam.look({0, 2.6f, 8}, {0, 1.4f, -2}, 55);   // fixed framing on the stage
+    cam.look({0, 1.85f, 7.5f}, {0, 1.45f, -2}, 48);
     Sun sun;
     sun.dir = unit(V(-0.4f, 1, 0.6f));
     sun.target = {0, 1, -2};
-    sun.extent = 24;
-    DefaultShader shader;
+    sun.extent = 26;
+    FilmShader shader;
     configure(shader);
     Frame out = develop(s, cam, sun, w, h, 2, shader);
+    finish(out, start + f);
     out.output();
   }
   return 0;
