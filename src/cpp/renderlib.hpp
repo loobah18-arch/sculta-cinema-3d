@@ -31,6 +31,9 @@ inline void human(Scene &s, V base, float h, Ink clothes, Ink skin, Ink helm,
   if (pose == 6) arm = 0.55f;
   float sit = (pose == 4 || pose == 6) ? 0.45f : 0.f;
   float sy = 1.f - sit * 0.2f;
+  // gentle life even when seated: slow breathing shifts the torso/head
+  float breathe = sinf(t * 2.f + variant * 0.7f) * 0.012f;
+  sy += breathe;
 
   // legs with tapered thighs/calves
   s.oval(at(0.17f, 0.62f, 0), X * (0.11f * sc), Y * (0.42f * sc), Z * (0.11f * sc), pants, 8, 6);
@@ -101,8 +104,10 @@ inline void mineSet(Scene &s, V lightPos, Ink timber, Ink steel, Ink rock) {
   V lp = lightPos;
   if (lp.y < 0.8f) lp.y = 0.8f;
   s.rod({lp.x, 0.f, lp.z}, lp, 0.05f, ink(0x4a3a2a, Fin::metal), 8);
-  s.ball(lp, V(0.16f, 0.16f, 0.16f), ink(0xffd9a0, Fin::lamp), 10, 7);
-  s.box(lp + V(0, 0.18f, 0), V(0.30f, 0.10f, 0.30f), ink(0x2b2b30, Fin::metal)); // shade
+  s.ball(lp, V(0.11f, 0.11f, 0.11f), ink(0xe8c98a, Fin::lamp), 10, 7);
+  s.ball(lp, V(0.20f, 0.20f, 0.20f), ink(0x2b2b30, Fin::metal), 10, 7); // dark housing behind bulb
+  s.rod(lp, lp + V(0, 0.3f, 0), 0.02f, ink(0x3a3a40, Fin::metal), 6);
+  s.box(lp + V(0, 0.32f, 0), V(0.28f, 0.06f, 0.28f), ink(0x222228, Fin::metal)); // cap
   // halo disc so it reads as a lamp, not an orb head
   s.rod(lp + V(0, 0.26f, 0), lp + V(0, 0.60f, 0), 0.02f, ink(0x6b6b73, Fin::metal), 6);
 }
@@ -147,7 +152,8 @@ struct FilmShader {
     float key = max(0.f, dot(n, unit(V(-0.35f, 0.35f, 1.f)))) * 0.55f;
     float fres = pow(1.f - max(0.f, dot(n, v)), 4.f) * 0.22f;
     V light = base * (amb + diff * 0.85f + fill + key) + rgb(0xffe8c8) * spec + rgb(0x9fc4ff) * rim + rgb(0xffe8c8) * fres * diff;
-    if (fin == Fin::lamp) light += base * 0.55f;
+    // Emissive only for small bright accents; never flood large surfaces.
+    if (fin == Fin::lamp) light += base * 0.18f;
     light *= mix(0.5f, 1.f, a.ao);
     float f = 1.f - expf(-a.d * 0.010f);
     return mix(light, fogColor, f);

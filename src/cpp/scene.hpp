@@ -14,5 +14,5 @@ void configure(FilmShader &sh) {
   sh.fogColor = rgb(0x140f0c);
   sh.skyTop = rgb(0x2a1f18);
   sh.skyLow = rgb(0x4a3526);
-  sh.cameraPreset = 7;
+  sh.cameraPreset = 0;
 }
