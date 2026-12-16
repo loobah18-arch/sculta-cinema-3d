@@ -202,7 +202,7 @@ inline Camera pickCamera(int preset, float t) {
       c.look({sinf(a) * 7.5f, 2.4f, cosf(a) * 7.5f}, {0, 1.3f, -2}, 52);
       break;
     }
-    case 7: c.look({0, 3.2f, 12.0f * push}, {0, 1.2f, -4}, 58); break;         // very wide establishing
+    case 7: c.look({0, 2.4f, 9.5f * push}, {0, 1.4f, -3}, 50); break;         // wide establishing
     default: c.look({0, 1.85f, 7.5f * push}, {0, 1.45f, -2}, 48);              // front
   }
   return c;
