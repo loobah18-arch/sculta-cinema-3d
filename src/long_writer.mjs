@@ -158,10 +158,13 @@ export async function resolveLongAndShort(topic = 'auto', { worldOverride = 'aut
   const title = wiki?.title || String(topic).trim();
   const world = VALID_WORLDS.includes(worldOverride) ? worldOverride : inferLongWorld(`${title} ${(wiki?.extract || '').slice(0, 2000)}`);
   const sections = splitWikiSections(wiki?.extract || '');
-  if (!wiki && /^(what|how|why|would|could|if)\b/i.test(String(topic).trim()) && !sections.length) {
+  const isQ = /^(what|how|why|would|could|if)\b/i.test(String(topic).trim());
+  if (!wiki && isQ && !sections.length) {
     sections.push(...await aiOutlineSections(topic));
   }
-  const photos = buildPhotoQueries(title);
+  // Hypothetical topics have no archival subject; a wrong Commons hit is
+  // worse than none, so question-style topics skip archive photos.
+  const photos = isQ ? [] : buildPhotoQueries(title);
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36);
 
   const chapters = [];

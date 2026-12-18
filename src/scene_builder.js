@@ -228,6 +228,13 @@ export function buildScene(scene, recipe) {
     const big = Math.max(...size);
     // Skip glass/dust orbs and large planes — they read as floating junk.
     if (big > 2.2 || s.type === 'plane' || s.type === 'sphere' || s.glass) continue;
+    // Skip near-white thin panels: they read as blank floating screens.
+    let hex = String(s.color || '').replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+    if (hex.length === 6) {
+      const [rr, gg, bb] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      if (rr > 225 && gg > 225 && bb > 225) continue;
+    }
     const capped = { ...s, size: size.map((n) => Math.min(1.4, n)) };
     const p = Array.isArray(s.pos) ? [...s.pos] : [0, 0, -5];
     p[2] = Math.min(-3.5, Number(p[2]) || -4);
