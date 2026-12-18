@@ -5,6 +5,11 @@ import { pbr } from './props3d.js';
 import { createHumanStage } from './humans.js';
 import { buildScene, animateScene, cameraFor } from './scene_builder.js';
 import { computeCamera } from './cinema/camera.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 let W = 1280, H = 720, IS_WIDE = true;
 const wrapEl = document.getElementById('wrap');
@@ -30,6 +35,15 @@ pmrem.dispose();
 const camera = new THREE.PerspectiveCamera(42, W / H, 0.08, 80);
 const texLoader = new THREE.TextureLoader();
 
+// Cinematic post chain from the installed three addons (no new dependency):
+// subtle bloom on practical lights, SMAA edges, correct tone mapping output.
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.22, 0.5, 0.85);
+composer.addPass(bloomPass);
+composer.addPass(new SMAAPass(W, H));
+composer.addPass(new OutputPass());
+
 let DATA = null, HUMANS = null, LAST_RECIPE = '', ACTOR_SPECS = [];
 const PHOTO_IMGS = {};
 const EMPH = /^(fake|stolen|missing|unsolved|trapped|rescue|rescued|collapse|capsule|fenix|refuge|drill|swat|police|dispatch|perimeter|breach|lockdown|69|33|700|688|1990|2010|2013|2009|2018|boston|chile|hudson|note|alive|oxygen|emergency|minutes|hours|days|truth|secret|empty|frames|silent|found)$/i;
@@ -41,6 +55,7 @@ function applyViewport(w, h) {
   hudCanvas.width = W; hudCanvas.height = H; hudCanvas.style.width = `${W}px`; hudCanvas.style.height = `${H}px`;
   outCanvas.width = W; outCanvas.height = H;
   renderer.setSize(W, H, false);
+  composer.setSize(W, H);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
 }
@@ -448,7 +463,7 @@ window.renderAt = (t) => {
     ACTOR_SPECS = STORY_ACTORS;
     if (HUMANS) HUMANS.update(t, { actors: ACTOR_SPECS }, tRel, shot.words || [], shot.line || '');
 
-    renderer.render(scene, camera);
+    composer.render();
     octx.drawImage(glCanvas, 0, 0);
     drawChromeAndCaptions(hctx, shot, tRel, 0);
     octx.drawImage(hudCanvas, 0, 0);
