@@ -258,7 +258,7 @@ Rules:
     world,
     gender: 'male',
     voice: 'en-US-AndrewNeural',
-    rate: isQ ? '0%' : '-8%',
+    rate: isQ ? '+0%' : '-8%',
     label: isQ ? 'WHAT IF' : 'CASE FILE',
     pedestalProps: WORLD_PROPS[world],
     photos,
