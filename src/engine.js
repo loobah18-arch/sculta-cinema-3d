@@ -337,7 +337,7 @@ function drawChromeAndCaptions(ctx, shot, tRel, dof = 0) {
   // Big-number scale callout in the Δ style: first sizeable number in the line.
   const statM = String(shot.line || '').match(/[×x]?\s?\d[\d,.]*\s?(?:billion|million|trillion|thousand|km|m\b|%|days?|hours?|minutes?|miners?|workers?|people)?/i);
   if (statM && /,|\d{3,}|billion|million|trillion/i.test(statM[0])) {
-    const num = statM[0].trim();
+    const num = statM[0].trim().replace(/[,\s]+$/, '');
     const x0 = IS_WIDE ? 42 : 28;
     const y0 = IS_WIDE ? 150 : 205;
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

@@ -147,8 +147,8 @@ function buildPhotoQueries(title) {
 // from the topic itself (what-if / hypothetical questions).
 async function aiOutlineSections(topic) {
   const ai = await callGroq(`Outline a factual science-explainer video titled "${topic}".
-Return JSON {"sections":[{"heading":"short chapter name","body":"2 short factual paragraphs with concrete numbers and physical reasoning; no invented sources"}]}.
-Exactly 6 sections, ordered from setup to consequences. Only well-established physics; when a number is an estimate, say so.`);
+Return JSON {"sections":[{"heading":"short chapter name","body":"4-6 short spoken sentences"}]}.
+Exactly 6 sections, ordered from setup to consequences. Write each body the way a person talks out loud: second person, plain words, short sentences, one concrete number with a comparison. No markdown, no formulas, no superscripts. Only well-established physics; when a number is an estimate, say so.`);
   const list = Array.isArray(ai?.sections) ? ai.sections : [];
   return list
     .map((s) => ({ heading: String(s.heading || 'Part').slice(0, 60), body: String(s.body || '').slice(0, 3000) }))
@@ -231,7 +231,15 @@ Rules:
       });
     } else {
       // Deterministic verified Wikipedia fallback (zero fabricated text)
-      const sents = sec.body.split(/(?<=[.!?])\s+/).map((x) => humanize(x)).filter((x) => x.length > 25);
+      const sents = sec.body.split(/(?<=[.!?])\s+/)
+        .map((x) => humanize(x
+          .replace(/[*_`#]/g, '')
+          .replace(/[ⁿ²³]/g, '')
+          .replace(/≈/g, 'about ')
+          .replace(/(\d)\s(\d{3})\b/g, '$1,$2')
+          .replace(/\s{2,}/g, ' ')
+          .trim()))
+        .filter((x) => x.length > 25);
       sents.slice(0, 18).forEach((line, bi) => {
         const mode = bi % 3 === 0 ? '3d' : (bi === 8 ? 'timeline' : (bi === 14 ? 'map' : 'photo'));
         shots.push({
