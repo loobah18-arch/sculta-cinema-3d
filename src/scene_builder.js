@@ -10,7 +10,7 @@ const mat = (s) => new THREE.MeshStandardMaterial({
   depthWrite: !s.glass,
 });
 
-let current = null, rig = [], lights = [];
+let current = null, rig = [], lights = [], ambient = [];
 
 function disposeGroup(g) {
   g.traverse((o) => {
@@ -97,13 +97,19 @@ function grainTex(base, amp = 16, seed = 1) {
 function planetTex(seed = 42) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128;
   const x = c.getContext('2d');
-  x.fillStyle = '#1d4f7a'; x.fillRect(0, 0, 256, 128);
+  x.fillStyle = '#16456b'; x.fillRect(0, 0, 256, 128);
   let s = seed >>> 0;
   const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < 42; i++) {
     x.fillStyle = i % 3 ? '#3f6b3a' : '#7a6a45';
     x.beginPath();
     x.ellipse(rnd() * 256, rnd() * 128, 6 + rnd() * 22, 4 + rnd() * 12, rnd() * 3, 0, Math.PI * 2);
+    x.fill();
+  }
+  for (let i = 0; i < 10; i++) {
+    x.fillStyle = 'rgba(235,242,247,0.32)';
+    x.beginPath();
+    x.ellipse(rnd() * 256, 20 + rnd() * 88, 10 + rnd() * 20, 3 + rnd() * 5, rnd(), 0, Math.PI * 2);
     x.fill();
   }
   x.fillStyle = '#dfe9ef';
@@ -139,10 +145,15 @@ function buildEnvironment(g, recipe) {
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#cfd8e3', size: 0.06, transparent: true, opacity: 0.9, fog: false })));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#cfd8e3', size: 0.06, transparent: true, opacity: 0.9, fog: false }));
+    g.add(stars); ambient.push({ type: 'twinkle', obj: stars, phase: 0.4 });
     const earth = new THREE.Mesh(new THREE.SphereGeometry(3, 32, 24),
       new THREE.MeshStandardMaterial({ map: planetTex(), roughness: 0.9, metalness: 0.02 }));
     earth.position.set(2.8, 2.0, -13); earth.rotation.z = 0.35; g.add(earth);
+    ambient.push({ type: 'spin', obj: earth, speed: 0.05 });
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 16),
+      new THREE.MeshStandardMaterial({ map: grainTex('#8a8f96', 26, 3), roughness: 0.95 }));
+    moon.position.set(-4.2, 3.4, -9); g.add(moon);
     const atmo = new THREE.Mesh(new THREE.SphereGeometry(3.14, 32, 24),
       new THREE.MeshBasicMaterial({ color: '#4d9be0', transparent: true, opacity: 0.14, side: THREE.BackSide }));
     atmo.position.copy(earth.position); g.add(atmo);
@@ -174,18 +185,64 @@ function buildEnvironment(g, recipe) {
     back.position.set(0, 3, -11); g.add(back);
     const lamp = new THREE.PointLight('#ffcf8f', 30, 14);
     lamp.position.set(-3, 3, -3); g.add(lamp); lights.push(lamp);
+    ambient.push({ type: 'flicker', obj: lamp, base: 30, phase: 1.3 });
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8),
       new THREE.MeshBasicMaterial({ color: '#ffe6b0' }));
     bulb.position.copy(lamp.position); g.add(bulb);
+
+    // Set dressing: rubble, crates, a ladder, drifting dust.
+    let s = 5; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < 14; i++) {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08 + rnd() * 0.2, 0), wall);
+      rock.position.set((rnd() - 0.5) * 7, 0.05, -4 - rnd() * 8);
+      rock.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+      rock.castShadow = true; g.add(rock);
+    }
+    for (let i = 0; i < 2; i++) {
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), timber);
+      crate.position.set(-2.6 + i * 0.85, 0.35, -4.2 - i * 0.4);
+      crate.rotation.y = rnd(); crate.castShadow = true; g.add(crate);
+    }
+    for (const sx of [-3.6, -3.32]) {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.2), timber);
+      rail.position.set(sx, 1.5, -4.6); rail.rotation.x = 0.12; g.add(rail);
+    }
+    for (let i = 0; i < 6; i++) {
+      const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.28), timber);
+      rung.rotation.z = Math.PI / 2; rung.position.set(-3.46, 0.3 + i * 0.5, -4.6 + i * 0.06); g.add(rung);
+    }
+    const dustN = 140, dp = new Float32Array(dustN * 3);
+    for (let i = 0; i < dustN; i++) { dp[i * 3] = (rnd() - 0.5) * 8; dp[i * 3 + 1] = rnd() * 3.5; dp[i * 3 + 2] = -3 - rnd() * 9; }
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+    const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: '#ffd9a0', size: 0.02, transparent: true, opacity: 0.5, depthWrite: false }));
+    g.add(dust); ambient.push({ type: 'dust', obj: dust, phase: 0.7 });
   } else if (isCamp) {
     const sand = new THREE.Mesh(new THREE.PlaneGeometry(30, 30),
       new THREE.MeshStandardMaterial({ color: '#b99a6b', roughness: 1 }));
     sand.rotation.x = -Math.PI / 2; sand.position.y = -0.5; g.add(sand);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const tent = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2, 4),
         new THREE.MeshStandardMaterial({ color: '#c2a679', roughness: 0.9 }));
-      tent.position.set((i - 1) * 3, 0.6, -6); g.add(tent);
+      tent.position.set((i - 2) * 2.6, 0.6, -6 - (i % 2) * 1.2); g.add(tent);
     }
+    const fire = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 8),
+      new THREE.MeshBasicMaterial({ color: '#ff9a3c' }));
+    fire.position.set(0.6, 0.1, -3.6); g.add(fire);
+    const fl = new THREE.PointLight('#ff9a3c', 12, 8); fl.position.set(0.6, 0.6, -3.6);
+    g.add(fl); lights.push(fl); ambient.push({ type: 'flame', obj: fire, light: fl, phase: 0.2 });
+    const truck = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: '#8a8f4a', roughness: 0.7 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.6, 0.9), bodyMat);
+    body.position.y = 0.55; truck.add(body);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.85),
+      new THREE.MeshStandardMaterial({ color: '#6b7040', roughness: 0.7 }));
+    cab.position.set(0.85, 0.95, 0); truck.add(cab);
+    for (const [wx, wz] of [[-0.8, 0.45], [0.8, 0.45], [-0.8, -0.45], [0.8, -0.45]]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 14),
+        new THREE.MeshStandardMaterial({ color: '#1e232a', roughness: 0.9 }));
+      wheel.rotation.x = Math.PI / 2; wheel.position.set(wx, 0.22, wz); truck.add(wheel);
+    }
+    truck.position.set(-4, 0, -8); truck.rotation.y = 0.4; g.add(truck);
   } else if (/museum|gallery|painting|art|portrait|frame/.test(note)) {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24),
       new THREE.MeshStandardMaterial({ color: '#3a332a', roughness: 0.5, metalness: 0.1 }));
@@ -200,6 +257,25 @@ function buildEnvironment(g, recipe) {
     }
     const spot = new THREE.SpotLight('#fff0d0', 30, 18, Math.PI / 5, 0.5, 1);
     spot.position.set(0, 6, -3); spot.target.position.set(0, 2, -7); g.add(spot, spot.target); lights.push(spot);
+    const wood = new THREE.MeshStandardMaterial({ color: '#4a3526', roughness: 0.6 });
+    const bench = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 0.5), wood);
+    seat.position.y = 0.45; bench.add(seat);
+    for (const sx of [-0.75, 0.75]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.45), wood);
+      leg.position.set(sx, 0.22, 0); bench.add(leg);
+    }
+    bench.position.set(0, 0, -3.4); g.add(bench);
+    const brass = new THREE.MeshStandardMaterial({ color: '#b8903a', metalness: 0.8, roughness: 0.3 });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: '#8a2a2a', roughness: 0.8 });
+    for (let i = 0; i < 4; i++) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9), brass);
+      post.position.set(-3.6 + i * 1.6, 0.45, -4.2); g.add(post);
+      if (i) {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.6), ropeMat);
+        rope.rotation.z = Math.PI / 2; rope.position.set(-3.6 + i * 1.6 - 0.8, 0.72, -4.2); g.add(rope);
+      }
+    }
   } else {
     // Generic interior: floor + wall with soft panels (any other topic).
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24),
@@ -208,13 +284,25 @@ function buildEnvironment(g, recipe) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(24, 10),
       new THREE.MeshStandardMaterial({ color: '#2a3138', roughness: 0.9 }));
     wall.position.set(0, 3.5, -9); g.add(wall);
+    const deskWood = new THREE.MeshStandardMaterial({ color: '#5a4632', roughness: 0.6 });
+    const desk = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.7), deskWood);
+    top.position.y = 0.8; desk.add(top);
+    for (const [dx, dz] of [[-0.7, 0.28], [0.7, 0.28], [-0.7, -0.28], [0.7, -0.28]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.8, 0.06), deskWood);
+      leg.position.set(dx, 0.4, dz); desk.add(leg);
+    }
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.04),
+      new THREE.MeshStandardMaterial({ color: '#0f2430', emissive: '#2a7f9e', emissiveIntensity: 0.7 }));
+    screen.position.set(0, 1.05, -0.15); desk.add(screen);
+    desk.position.set(-2.8, 0, -4.5); desk.rotation.y = 0.4; g.add(desk);
   }
 }
 
 export function buildScene(scene, recipe) {
   if (current) { scene.remove(current); disposeGroup(current); }
   for (const l of lights) scene.remove(l);
-  current = null; rig = []; lights = [];
+  current = null; rig = []; lights = []; ambient = [];
 
   const g = new THREE.Group();
   scene.add(g); current = g;
@@ -277,5 +365,12 @@ export function animateScene(t) {
     } else if (action === 'wave') {
       h.rotation.z = w * 0.08;
     }
+  }
+  for (const a of ambient) {
+    if (a.type === 'flicker') a.obj.intensity = a.base * (0.8 + 0.2 * Math.sin(t * 7.3 + a.phase) * Math.sin(t * 2.1));
+    else if (a.type === 'spin') a.obj.rotation.y = t * a.speed;
+    else if (a.type === 'dust') { a.obj.position.y = Math.sin(t * 0.35 + a.phase) * 0.18; a.obj.rotation.y = t * 0.02; }
+    else if (a.type === 'twinkle') a.obj.material.opacity = 0.65 + 0.25 * Math.sin(t * 0.9 + a.phase);
+    else if (a.type === 'flame') { a.obj.scale.y = 0.85 + 0.15 * Math.sin(t * 9 + a.phase); a.light.intensity = 10 + 2.5 * Math.sin(t * 11 + a.phase); }
   }
 }
