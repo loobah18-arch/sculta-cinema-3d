@@ -190,9 +190,20 @@ export async function resolveLongAndShort(topic = 'auto', { worldOverride = 'aut
     const chNum = ci + 1;
     const chLabel = `CH ${String(chNum).padStart(2, '0')} · ${sec.heading.toUpperCase().slice(0, 28)}`;
     chapters.push({ num: chNum, title: sec.heading.slice(0, 38) });
-    shots.push({ mode: 'card', chapterLabel: chLabel, cardTitle: sec.heading.slice(0, 36), caption: title, sfx: 'boom', line: `Chapter ${chNum}. ${humanize(sec.heading)}.` });
+    shots.push({ mode: 'card', chapterLabel: chLabel, cardTitle: sec.heading.slice(0, 36), caption: title, sfx: 'boom', line: isQ ? `${humanize(sec.heading)}.` : `Chapter ${chNum}. ${humanize(sec.heading)}.` });
 
-    const ai = await callGroq(`Write Chapter ${chNum} ("${sec.heading}") of a calm, factual 25-minute true-crime/rescue documentary about "${title}".
+    const ai = await callGroq(isQ
+      ? `Write Chapter ${chNum} ("${sec.heading}") of a human, conversational science-explainer video about "${title}".
+Voice: talk straight to the viewer like a curious friend. Short sentences. Use "you" and "imagine". Ask one or two real questions, then answer them. Give a concrete number, then make it feel small or huge with a comparison. No "Chapter", no "in this section", no stiff documentary phrasing, and never use words like "delve", "tapestry", "furthermore", "moreover".
+Use ONLY the reasoning in this section excerpt (zero invented claims or sources):
+${sec.body.slice(0, 3400)}
+
+Rules:
+- 13-16 spoken narration beats, 22-32 words each (~400-460 words total).
+- Open with a hook about the viewer's own intuition, close with a line that pulls into the next chapter.
+- Mix modes cleanly: ~35% "3d", ~50% "photo", ~15% "timeline" or "map".
+- Return JSON: { "beats": [ { "mode": "3d|photo|timeline|map", "line": "...", "caption": "short label" } ] }`
+      : `Write Chapter ${chNum} ("${sec.heading}") of a calm, factual 25-minute true-crime/rescue documentary about "${title}".
 Use ONLY facts in this section excerpt (zero invented claims, zero graphic violence):
 ${sec.body.slice(0, 3400)}
 
@@ -243,12 +254,12 @@ Rules:
   const longCase = {
     id: slug,
     title: title.slice(0, 44),
-    subtitle: `${world.toUpperCase()} CASE RECONSTRUCTION`,
+    subtitle: isQ ? 'WHAT-IF SCIENCE EXPLAINER' : `${world.toUpperCase()} CASE RECONSTRUCTION`,
     world,
     gender: 'male',
     voice: 'en-US-AndrewNeural',
-    rate: '-8%',
-    label: 'CASE FILE',
+    rate: isQ ? '0%' : '-8%',
+    label: isQ ? 'WHAT IF' : 'CASE FILE',
     pedestalProps: WORLD_PROPS[world],
     photos,
     shots: shots.filter((s) => s.line && s.line.length > 4),
@@ -266,18 +277,18 @@ Rules:
   }));
   shortShots.push({
     mode: '3d', cam: 'pullback', spot: 'back', sfx: 'boom',
-    line: 'Watch the full animated documentary breakdown of this case on our channel.',
+    line: isQ ? 'If you want more what-ifs, subscribe and tell me what to imagine next.' : 'Watch the full animated documentary breakdown of this case on our channel.',
   });
 
   const shortCase = {
     id: `${slug}-short`,
     title: title.slice(0, 32),
-    subtitle: 'CASE TEASER · FULL VIDEO',
+    subtitle: isQ ? 'WHAT-IF · FULL VIDEO' : 'CASE TEASER · FULL VIDEO',
     world,
     gender: 'male',
     voice: 'en-US-AndrewNeural',
     rate: '+8%',
-    label: 'CASE FILE',
+    label: isQ ? 'WHAT IF' : 'CASE FILE',
     pedestalProps: WORLD_PROPS[world],
     photos: photos.slice(0, 3),
     shots: shortShots,
