@@ -93,9 +93,28 @@ function grainTex(base, amp = 16, seed = 1) {
   return t;
 }
 
+// Procedural Earth-like map for space beats (no image asset, no network).
+function planetTex(seed = 42) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#1d4f7a'; x.fillRect(0, 0, 256, 128);
+  let s = seed >>> 0;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 42; i++) {
+    x.fillStyle = i % 3 ? '#3f6b3a' : '#7a6a45';
+    x.beginPath();
+    x.ellipse(rnd() * 256, rnd() * 128, 6 + rnd() * 22, 4 + rnd() * 12, rnd() * 3, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.fillStyle = '#dfe9ef';
+  x.fillRect(0, 0, 256, 8); x.fillRect(0, 120, 256, 8);
+  return new THREE.CanvasTexture(c);
+}
+
 // Build a real environment from the beat description (underground/camp/rig).
 function buildEnvironment(g, recipe) {
   const note = String(recipe.note || '').toLowerCase();
+  const isSpace = /space|earth|planet|orbit|gravity|moon|sun\b|star|universe|asteroid|galaxy|cosmic|astronaut/.test(note);
   const isMine = /mine|tunnel|shaft|underground|cave|rock|ore|drill|rescue|refuge/.test(note);
   const isCamp = /camp|tent|famil|surface|desert|wait/.test(note);
   const wallTex = grainTex('#3a2e24', 22, 7); wallTex.repeat.set(3, 2);
@@ -104,7 +123,32 @@ function buildEnvironment(g, recipe) {
   const timber = new THREE.MeshStandardMaterial({ color: '#ffffff', map: timberTex, roughness: 0.85 });
   const steel = new THREE.MeshStandardMaterial({ color: '#6b7785', roughness: 0.35, metalness: 0.8 });
 
-  if (isMine) {
+  if (isSpace) {
+    // Space / what-if world: planet, starfield, dark deck. Matches the
+    // "what happens when one thing changes" science-explainer style.
+    const deck = new THREE.Mesh(new THREE.CircleGeometry(9, 48),
+      new THREE.MeshStandardMaterial({ color: '#10161f', roughness: 0.9, metalness: 0.2 }));
+    deck.rotation.x = -Math.PI / 2; deck.position.y = -0.5; g.add(deck);
+    const pos = new Float32Array(300 * 3);
+    let sp = 77;
+    const srnd = () => ((sp = (sp * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < 300; i++) {
+      pos[i * 3] = (srnd() - 0.5) * 44;
+      pos[i * 3 + 1] = srnd() * 20 - 2;
+      pos[i * 3 + 2] = -10 - srnd() * 18;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#cfd8e3', size: 0.06, transparent: true, opacity: 0.9, fog: false })));
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(3, 32, 24),
+      new THREE.MeshStandardMaterial({ map: planetTex(), roughness: 0.9, metalness: 0.02 }));
+    earth.position.set(2.8, 2.0, -13); earth.rotation.z = 0.35; g.add(earth);
+    const atmo = new THREE.Mesh(new THREE.SphereGeometry(3.14, 32, 24),
+      new THREE.MeshBasicMaterial({ color: '#4d9be0', transparent: true, opacity: 0.14, side: THREE.BackSide }));
+    atmo.position.copy(earth.position); g.add(atmo);
+    const sun = new THREE.DirectionalLight('#fff4d8', 1.2);
+    sun.position.set(-6, 6, -6); g.add(sun); lights.push(sun);
+  } else if (isMine) {
     // Receding timber supports + rails give real depth.
     for (let i = 0; i < 8; i++) {
       const z = -5 - i * 1.4;

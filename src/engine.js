@@ -333,6 +333,25 @@ function drawChromeAndCaptions(ctx, shot, tRel, dof = 0) {
 
   // Auto-fitting karaoke captions (skip during clean Chapter Opener cards)
   if (shot.mode === 'card') return;
+
+  // Big-number scale callout in the Δ style: first sizeable number in the line.
+  const statM = String(shot.line || '').match(/[×x]?\s?\d[\d,.]*\s?(?:billion|million|trillion|thousand|km|m\b|%|days?|hours?|minutes?|miners?|workers?|people)?/i);
+  if (statM && /,|\d{3,}|billion|million|trillion/i.test(statM[0])) {
+    const num = statM[0].trim();
+    const x0 = IS_WIDE ? 42 : 28;
+    const y0 = IS_WIDE ? 150 : 205;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#fbbf24'; ctx.font = `800 ${IS_WIDE ? 15 : 14}px monospace`;
+    ctx.fillText(`Δ ${String(shot.chapterLabel || 'SCALE').toUpperCase().slice(0, 26)}`, x0, y0);
+    let sz = IS_WIDE ? 64 : 52;
+    const setFont = () => { ctx.font = `900 ${sz}px system-ui, -apple-system, sans-serif`; };
+    setFont();
+    while (ctx.measureText(num).width > W * (IS_WIDE ? 0.5 : 0.7) && sz > 30) { sz -= 4; setFont(); }
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+    ctx.fillText(num, x0, y0 + sz);
+    ctx.shadowColor = 'transparent';
+  }
   const words = shot.words || [];
   if (!words.length) return;
   let activeIdx = 0;
