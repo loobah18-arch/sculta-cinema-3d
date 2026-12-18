@@ -42,6 +42,14 @@ function humanize(line = '') {
     .trim();
 }
 
+const TOPIC_STOP = new Set(['what','if','the','a','an','of','and','every','how','why','would','could','did','does','is','was','when','earth','world','after','before','one','new','happen','happened']);
+
+export function topicMatches(topic, title) {
+  const q = String(topic).toLowerCase().match(/[a-z0-9]+/g)?.filter((w) => w.length > 2 && !TOPIC_STOP.has(w)) || [];
+  const t = String(title).toLowerCase();
+  return q.length === 0 || q.some((w) => t.includes(w));
+}
+
 async function fetchFullWiki(topic) {
   try {
     const searchUrl = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({
@@ -50,7 +58,8 @@ async function fetchFullWiki(topic) {
     const sr = await fetch(searchUrl, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15000) });
     const sd = await sr.json();
     const title = sd?.query?.search?.[0]?.title;
-    if (!title) return null;
+    // Reject unrelated hits ("What if Earth shrank..." -> "Superman (Earth-One)").
+    if (!title || !topicMatches(topic, title)) return null;
     const extUrl = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({
       action: 'query', format: 'json', prop: 'extracts', explaintext: '1', titles: title,
     });
@@ -120,6 +129,18 @@ function buildPhotoQueries(title) {
   return list;
 }
 
+// No matching Wikipedia article: let the model outline a factual explainer
+// from the topic itself (what-if / hypothetical questions).
+async function aiOutlineSections(topic) {
+  const ai = await callGroq(`Outline a factual science-explainer video titled "${topic}".
+Return JSON {"sections":[{"heading":"short chapter name","body":"2 short factual paragraphs with concrete numbers and physical reasoning; no invented sources"}]}.
+Exactly 6 sections, ordered from setup to consequences. Only well-established physics; when a number is an estimate, say so.`);
+  const list = Array.isArray(ai?.sections) ? ai.sections : [];
+  return list
+    .map((s) => ({ heading: String(s.heading || 'Part').slice(0, 60), body: String(s.body || '').slice(0, 3000) }))
+    .filter((s) => s.body.length > 80);
+}
+
 export async function resolveLongAndShort(topic = 'auto', { worldOverride = 'auto' } = {}) {
   const clean = String(topic || '').trim().toLowerCase();
   if (!clean || clean === 'auto' || /san jos|chile|copiap|33 miner|mine rescue|operaci/.test(clean)) {
@@ -137,6 +158,9 @@ export async function resolveLongAndShort(topic = 'auto', { worldOverride = 'aut
   const title = wiki?.title || String(topic).trim();
   const world = VALID_WORLDS.includes(worldOverride) ? worldOverride : inferLongWorld(`${title} ${(wiki?.extract || '').slice(0, 2000)}`);
   const sections = splitWikiSections(wiki?.extract || '');
+  if (!wiki && /^(what|how|why|would|could|if)\b/i.test(String(topic).trim()) && !sections.length) {
+    sections.push(...await aiOutlineSections(topic));
+  }
   const photos = buildPhotoQueries(title);
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36);
 

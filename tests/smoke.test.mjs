@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { CASES, VALID_WORLDS } from '../src/script_writer.mjs';
 import { getFlagshipLongCase, getFlagshipShortCase } from '../src/flagship_rescue.mjs';
-import { resolveLongAndShort, inferLongWorld } from '../src/long_writer.mjs';
+import { resolveLongAndShort, inferLongWorld, topicMatches } from '../src/long_writer.mjs';
 import { generateSfxBank } from '../src/sfx.mjs';
 import { isAllowedLicense } from '../src/fetch_photos.mjs';
 
@@ -63,4 +63,9 @@ test('photo license guard strictly allows PD/CC0/CC-BY', () => {
   assert.equal(isAllowedLicense('CC BY-SA 2.0'), true);
   assert.equal(isAllowedLicense('All rights reserved'), false);
   assert.equal(isAllowedLicense('Non-commercial'), false);
+});
+
+test('topic resolver rejects unrelated Wikipedia hits', () => {
+  assert.equal(topicMatches('What if Earth shrank 1% every hour', 'Superman (Earth-One)'), false);
+  assert.equal(topicMatches('Boston museum heist', 'Isabella Stewart Gardner Museum'), true);
 });
