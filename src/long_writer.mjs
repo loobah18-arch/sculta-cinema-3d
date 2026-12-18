@@ -113,6 +113,20 @@ async function callGroq(prompt) {
   return null;
 }
 
+// Photo queries for hypothetical topics: use the first content keyword only,
+// so "What if Earth shrank..." searches "earth", not "What if Earth police".
+function sciencePhotoQueries(topic) {
+  const stop = new Set(['what','if','how','why','would','could','the','a','an','of','and','every','happen','happens','happened','will','can','does','do','is','was']);
+  const words = String(topic).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
+    .filter((w) => w && !stop.has(w) && !/^\d+$/.test(w));
+  const kw = words[0] || String(topic).trim();
+  return [
+    { id: 'hero_art', file: '', query: kw, caption: kw.slice(0, 34) },
+    { id: 'left_art', file: '', query: `${kw} photograph`, caption: 'Reference Image' },
+    { id: 'right_art', file: '', query: `${kw} map`, caption: 'Scale & Context' },
+  ];
+}
+
 function buildPhotoQueries(title) {
   const clean = title.replace(/\([^)]*\)/g, '').trim();
   const base = clean.split(/\s+/).slice(0, 3).join(' ');
@@ -162,9 +176,8 @@ export async function resolveLongAndShort(topic = 'auto', { worldOverride = 'aut
   if (!wiki && isQ && !sections.length) {
     sections.push(...await aiOutlineSections(topic));
   }
-  // Hypothetical topics have no archival subject; a wrong Commons hit is
-  // worse than none, so question-style topics skip archive photos.
-  const photos = isQ ? [] : buildPhotoQueries(title);
+  // Hypothetical topics: topic-keyword photo queries instead of incident ones.
+  const photos = isQ ? sciencePhotoQueries(title) : buildPhotoQueries(title);
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36);
 
   const chapters = [];

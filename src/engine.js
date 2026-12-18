@@ -208,7 +208,7 @@ function drawChapterCard(ctx, spec, k) {
   ctx.fillText(title, cx, cy + 16);
   ctx.globalAlpha = 1;
 
-  if (spec.sub) {
+  if (spec.sub && String(spec.sub).trim().toUpperCase() !== title) {
     ctx.fillStyle = '#94a3b8';
     ctx.font = `600 ${IS_WIDE ? 22 : 18}px system-ui, sans-serif`;
     ctx.fillText(String(spec.sub).slice(0, 70), cx, cy + 68);
