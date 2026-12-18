@@ -38,6 +38,10 @@ on:
           - desk
           - lighthouse
 
+concurrency:
+  group: sculta-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   prep:
     runs-on: ubuntu-latest

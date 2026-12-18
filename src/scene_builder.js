@@ -73,13 +73,35 @@ export function cameraFor(recipe) {
   };
 }
 
+// Seeded grain texture so rerenders are identical and materials read as real
+// surfaces instead of flat colors. Cheap: one 128px canvas per material.
+function grainTex(base, amp = 16, seed = 1) {
+  const size = 128;
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, size, size);
+  const img = x.getImageData(0, 0, size, size), d = img.data;
+  let s = seed >>> 0;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * amp;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 // Build a real environment from the beat description (underground/camp/rig).
 function buildEnvironment(g, recipe) {
   const note = String(recipe.note || '').toLowerCase();
   const isMine = /mine|tunnel|shaft|underground|cave|rock|ore|drill|rescue|refuge/.test(note);
   const isCamp = /camp|tent|famil|surface|desert|wait/.test(note);
-  const wall = new THREE.MeshStandardMaterial({ color: '#3a2e24', roughness: 0.92 });
-  const timber = new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.85 });
+  const wallTex = grainTex('#3a2e24', 22, 7); wallTex.repeat.set(3, 2);
+  const timberTex = grainTex('#7a5230', 16, 11); timberTex.repeat.set(1, 3);
+  const wall = new THREE.MeshStandardMaterial({ color: '#ffffff', map: wallTex, roughness: 0.92 });
+  const timber = new THREE.MeshStandardMaterial({ color: '#ffffff', map: timberTex, roughness: 0.85 });
   const steel = new THREE.MeshStandardMaterial({ color: '#6b7785', roughness: 0.35, metalness: 0.8 });
 
   if (isMine) {
