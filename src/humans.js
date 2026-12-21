@@ -5,7 +5,7 @@ import { loadRocketboxClipSets, makeRocketboxAvatar } from './cinema/rocketbox_a
 // voice-driven lip-sync. Powers the narration-driven 3D scenes.
 // `avatars` = { role: '/work/...glb' }, `anims` = { male, female } (relative URLs).
 
-// Zelva-style cel shading: banded toon ramp + ink outline (OutlinePass in engine.js).
+// Zelva-style cel shading: banded toon ramp + inverted-hull ink outline.
 const TOON_STEPS = (() => {
   const c = new Uint8Array([90, 160, 235]);
   const t = new THREE.DataTexture(c, c.length, 1, THREE.RedFormat);
@@ -39,10 +39,24 @@ function toonize(group) {
     // Inverted-hull ink outline; skipped on cutout/transparent surfaces
     // (hair cards, lashes) where it would draw black rings.
     if (m0.transparent || m0.alphaTest || m0.opacity < 1) continue;
-    const hull = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, ink) : new THREE.Mesh(o.geometry, ink);
+    // Skinning ignores object scale, so expand a copy of the geometry along
+    // its normals instead of scaling the hull.
+    const geo = o.geometry.clone();
+    const pos = geo.attributes.position, nor = geo.attributes.normal;
+    if (!pos || !nor) continue;
+    o.geometry.computeBoundingBox();
+    const diag = o.geometry.boundingBox.getSize(new THREE.Vector3()).length();
+    if (diag < 0.05) continue; // eyes, teeth, small props: no hull
+    const off = Math.min(0.014, Math.max(0.002, diag * 0.012));
+    for (let i = 0; i < pos.count; i++) {
+      pos.setXYZ(i, pos.getX(i) + nor.getX(i) * off, pos.getY(i) + nor.getY(i) * off, pos.getZ(i) + nor.getZ(i) * off);
+    }
+    pos.needsUpdate = true;
+    const hull = o.isSkinnedMesh ? new THREE.SkinnedMesh(geo, ink) : new THREE.Mesh(geo, ink);
     if (o.isSkinnedMesh) hull.bind(o.skeleton, o.bindMatrix);
-    hull.scale.setScalar(1.035);
+    if (o.morphTargetInfluences) hull.morphTargetInfluences = o.morphTargetInfluences;
     hull.castShadow = false; hull.receiveShadow = false;
+    hull.frustumCulled = false;
     o.add(hull);
   }
 }
