@@ -5,6 +5,48 @@ import { loadRocketboxClipSets, makeRocketboxAvatar } from './cinema/rocketbox_a
 // voice-driven lip-sync. Powers the narration-driven 3D scenes.
 // `avatars` = { role: '/work/...glb' }, `anims` = { male, female } (relative URLs).
 
+// Zelva-style cel shading: banded toon ramp + ink outline (OutlinePass in engine.js).
+const TOON_STEPS = (() => {
+  const c = new Uint8Array([90, 160, 235]);
+  const t = new THREE.DataTexture(c, c.length, 1, THREE.RedFormat);
+  t.needsUpdate = true;
+  return t;
+})();
+
+function toonize(group) {
+  const ink = new THREE.MeshBasicMaterial({ color: '#12121a', side: THREE.BackSide });
+  const meshes = [];
+  group.traverse((o) => { if (o.isMesh && o.material) meshes.push(o); });
+  for (const o of meshes) {
+    const m0 = Array.isArray(o.material) ? o.material[0] : o.material;
+    const conv = (m) => {
+      if (m.isMeshToonMaterial) return m;
+      const t = new THREE.MeshToonMaterial({
+        map: m.map || null,
+        color: m.color ? m.color.clone() : new THREE.Color('#ffffff'),
+        gradientMap: TOON_STEPS,
+        transparent: !!m.transparent,
+        opacity: m.opacity ?? 1,
+        side: m.side ?? THREE.FrontSide,
+        alphaTest: m.alphaTest || 0,
+        depthWrite: m.depthWrite !== false,
+      });
+      if (m.normalMap) t.normalMap = m.normalMap;
+      return t;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+    o.castShadow = true;
+    // Inverted-hull ink outline; skipped on cutout/transparent surfaces
+    // (hair cards, lashes) where it would draw black rings.
+    if (m0.transparent || m0.alphaTest || m0.opacity < 1) continue;
+    const hull = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, ink) : new THREE.Mesh(o.geometry, ink);
+    if (o.isSkinnedMesh) hull.bind(o.skeleton, o.bindMatrix);
+    hull.scale.setScalar(1.035);
+    hull.castShadow = false; hull.receiveShadow = false;
+    o.add(hull);
+  }
+}
+
 const ACTION_MODE = {
   walk: 'walk', run: 'run', enter: 'walk', trapped: 'cower', scared: 'cower',
   sit: 'sit', waiting: 'sit', idle: 'idle', talk: 'talk', speak: 'talk',
@@ -40,6 +82,7 @@ export async function createHumanStage({ scene, avatars, anims, baseUrl = '/work
     const def = { height: 1, face: 'smile', role };
     try {
       const av = await makeRocketboxAvatar(def, { file, gender, id: role }, clipSets, baseUrl);
+      toonize(av.group);
       scene.add(av.group);
       av.group.visible = false;
       pool.set(role, av);
