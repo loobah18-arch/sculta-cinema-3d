@@ -10,6 +10,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 let W = 1280, H = 720, IS_WIDE = true;
 const wrapEl = document.getElementById('wrap');
@@ -22,8 +23,8 @@ const octx = outCanvas.getContext('2d');
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -39,10 +40,28 @@ const texLoader = new THREE.TextureLoader();
 // subtle bloom on practical lights, SMAA edges, correct tone mapping output.
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.22, 0.5, 0.85);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.5, 0.6, 1.0);
 composer.addPass(bloomPass);
 composer.addPass(new SMAAPass(W, H));
 composer.addPass(new OutputPass());
+// Zelva grade (measured from the reference): saturated, warm highlights,
+// violet-blue shadows, darker overall.
+const gradePass = new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec3 col = (c.rgb - 0.5) * 1.12 + 0.5;
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, 1.45);
+      col += vec3(0.04, 0.0, 0.08) * smoothstep(0.5, 0.0, l);
+      col += vec3(0.05, 0.02, -0.03) * smoothstep(0.5, 1.0, l);
+      gl_FragColor = vec4(clamp(col * 0.95, 0.0, 1.0), c.a);
+    }`,
+});
+composer.addPass(gradePass);
 
 let DATA = null, HUMANS = null, LAST_RECIPE = '', ACTOR_SPECS = [];
 const PHOTO_IMGS = {};
@@ -415,7 +434,11 @@ function storyCamera(recipe, si, k, t) {
     const nd = dist * 1.35;
     pos = [hero.x + (dx / dist) * nd, pos[1], hero.z + (dz / dist) * nd];
   }
-  return { p: pos, tar: d.target, fov: d.fov };
+  // Slow push-in across every hold + slight dutch roll (Zelva camera).
+  const creep = 1 - 0.12 * k;
+  pos = d.target.map((v, i) => v + (pos[i] - v) * creep);
+  const roll = (si % 2 ? 1 : -1) * 0.035;
+  return { p: pos, tar: d.target, fov: d.fov, roll };
 }
 
 let STORY_ACTORS = [];
@@ -477,6 +500,7 @@ window.renderAt = (t) => {
     camera.fov = c.fov;
     camera.position.set(...c.p);
     camera.lookAt(...c.tar);
+    camera.rotateZ(c.roll || 0);
     camera.updateProjectionMatrix();
 
     ACTOR_SPECS = STORY_ACTORS;

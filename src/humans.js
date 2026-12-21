@@ -14,7 +14,7 @@ const TOON_STEPS = (() => {
 })();
 
 function toonize(group) {
-  const ink = new THREE.MeshBasicMaterial({ color: '#12121a', side: THREE.BackSide });
+  const ink = new THREE.MeshBasicMaterial({ color: '#241726', side: THREE.BackSide });
   const meshes = [];
   group.traverse((o) => { if (o.isMesh && o.material) meshes.push(o); });
   for (const o of meshes) {
@@ -48,7 +48,7 @@ function toonize(group) {
     o.geometry.computeBoundingBox();
     const diag = o.geometry.boundingBox.getSize(new THREE.Vector3()).length();
     if (diag < 0.05) continue; // eyes, teeth, tiny props: no hull
-    const off = Math.min(0.008, Math.max(0.0015, diag * 0.004));
+    const off = Math.min(0.014, Math.max(0.002, diag * 0.007));
     const arr = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
       arr[i * 3] = pos.getX(i) + nor.getX(i) * off;
