@@ -40,14 +40,16 @@ function toonize(group) {
     // (hair cards, lashes) where it would draw black rings.
     if (m0.transparent || m0.alphaTest || m0.opacity < 1) continue;
     // Skinning ignores object scale, so expand a copy of the geometry along
-    // its normals instead of scaling the hull.
+    // its normals instead of scaling the hull. Face meshes use morph targets
+    // whose hull renders as a black mask, so they are skipped for now.
+    if (o.geometry.morphAttributes?.position?.length) continue;
     const geo = o.geometry.clone();
     const pos = geo.attributes.position, nor = geo.attributes.normal;
     if (!pos || !nor) continue;
     o.geometry.computeBoundingBox();
     const diag = o.geometry.boundingBox.getSize(new THREE.Vector3()).length();
-    if (diag < 0.05) continue; // eyes, teeth, small props: no hull
-    const off = Math.min(0.014, Math.max(0.002, diag * 0.012));
+    if (diag < 0.2) continue; // small props, eyes, teeth: no hull
+    const off = Math.min(0.005, Math.max(0.0015, diag * 0.003));
     for (let i = 0; i < pos.count; i++) {
       pos.setXYZ(i, pos.getX(i) + nor.getX(i) * off, pos.getY(i) + nor.getY(i) * off, pos.getZ(i) + nor.getZ(i) * off);
     }
